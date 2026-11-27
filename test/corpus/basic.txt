@@ -1,0 +1,80 @@
+==================
+Comments
+==================
+
+-- a line comment
+--- a doc comment
+---
+
+(source_file
+  (comment)
+  (doc_comment))
+
+==================
+Numbers
+==================
+
+0
+42
+1_000_000
+0x1F
+0Xff
+0b1010
+0o777
+---
+
+(source_file
+  (number)
+  (number)
+  (number)
+  (number)
+  (number)
+  (number)
+  (number))
+
+==================
+Identifiers
+==================
+
+x
+camelCase
+foo_bar
+Type
+U8
+I63
+List
+---
+
+(source_file
+  (identifier)
+  (identifier)
+  (identifier)
+  (type_identifier)
+  (type_identifier)
+  (type_identifier)
+  (type_identifier))
+
+==================
+Operators and punctuation
+==================
+
+x = 1 + 2
+y : U8
+f (x + y)
+---
+
+(source_file
+  (identifier)
+  (operator)
+  (number)
+  (operator)
+  (number)
+  (identifier)
+  (punctuation)
+  (type_identifier)
+  (identifier)
+  (punctuation)
+  (identifier)
+  (operator)
+  (identifier)
+  (punctuation))
