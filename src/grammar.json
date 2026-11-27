@@ -37,7 +37,7 @@
         },
         {
           "type": "SYMBOL",
-          "name": "punctuation"
+          "name": "_punctuation"
         }
       ]
     },
@@ -91,9 +91,42 @@
       "type": "PATTERN",
       "value": "[!$%^&*+<>~\\\\/|=-]+"
     },
-    "punctuation": {
-      "type": "PATTERN",
-      "value": "[()\\[\\]{},:]"
+    "_punctuation": {
+      "type": "CHOICE",
+      "members": [
+        {
+          "type": "STRING",
+          "value": "("
+        },
+        {
+          "type": "STRING",
+          "value": ")"
+        },
+        {
+          "type": "STRING",
+          "value": "["
+        },
+        {
+          "type": "STRING",
+          "value": "]"
+        },
+        {
+          "type": "STRING",
+          "value": "{"
+        },
+        {
+          "type": "STRING",
+          "value": "}"
+        },
+        {
+          "type": "STRING",
+          "value": ","
+        },
+        {
+          "type": "STRING",
+          "value": ":"
+        }
+      ]
     }
   },
   "extras": [

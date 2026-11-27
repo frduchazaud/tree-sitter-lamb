@@ -12,7 +12,7 @@
  *   - 0x/0b/0o/0X/0B/0O and decimal integer literals, with optional "_"
  *   - lowercase-start identifiers (values), uppercase-start type identifiers
  *   - operators: = : - and ! $ % ^ & * + < > ~ \ / |
- *   - punctuation: ( ) [ ] { } ,
+ *   - punctuation: ( ) [ ] { } , :  (hidden rule: literal tokens)
  */
 
 module.exports = grammar({
@@ -33,7 +33,7 @@ module.exports = grammar({
         $.identifier,
         $.type_identifier,
         $.operator,
-        $.punctuation
+        $._punctuation
       ),
 
     comment: ($) => choice(/--[^\n-][^\n]*/, /--/),
@@ -54,6 +54,6 @@ module.exports = grammar({
 
     operator: ($) => /[!$%^&*+<>~\\/|=-]+/,
 
-    punctuation: ($) => /[()\[\]{},:]/,
+    _punctuation: ($) => choice("(", ")", "[", "]", "{", "}", ",", ":"),
   },
 });

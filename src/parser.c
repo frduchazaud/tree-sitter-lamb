@@ -7,9 +7,9 @@
 #define LANGUAGE_VERSION 14
 #define STATE_COUNT 7
 #define LARGE_STATE_COUNT 6
-#define SYMBOL_COUNT 17
+#define SYMBOL_COUNT 25
 #define ALIAS_COUNT 0
-#define TOKEN_COUNT 12
+#define TOKEN_COUNT 19
 #define EXTERNAL_TOKEN_COUNT 0
 #define FIELD_COUNT 0
 #define MAX_ALIAS_SEQUENCE_LENGTH 2
@@ -26,12 +26,20 @@ enum ts_symbol_identifiers {
   sym_identifier = 8,
   sym_type_identifier = 9,
   sym_operator = 10,
-  sym_punctuation = 11,
-  sym_source_file = 12,
-  sym__token = 13,
-  sym_comment = 14,
-  sym_number = 15,
-  aux_sym_source_file_repeat1 = 16,
+  anon_sym_LPAREN = 11,
+  anon_sym_RPAREN = 12,
+  anon_sym_LBRACK = 13,
+  anon_sym_RBRACK = 14,
+  anon_sym_LBRACE = 15,
+  anon_sym_RBRACE = 16,
+  anon_sym_COMMA = 17,
+  anon_sym_COLON = 18,
+  sym_source_file = 19,
+  sym__token = 20,
+  sym_comment = 21,
+  sym_number = 22,
+  sym__punctuation = 23,
+  aux_sym_source_file_repeat1 = 24,
 };
 
 static const char * const ts_symbol_names[] = {
@@ -46,11 +54,19 @@ static const char * const ts_symbol_names[] = {
   [sym_identifier] = "identifier",
   [sym_type_identifier] = "type_identifier",
   [sym_operator] = "operator",
-  [sym_punctuation] = "punctuation",
+  [anon_sym_LPAREN] = "(",
+  [anon_sym_RPAREN] = ")",
+  [anon_sym_LBRACK] = "[",
+  [anon_sym_RBRACK] = "]",
+  [anon_sym_LBRACE] = "{",
+  [anon_sym_RBRACE] = "}",
+  [anon_sym_COMMA] = ",",
+  [anon_sym_COLON] = ":",
   [sym_source_file] = "source_file",
   [sym__token] = "_token",
   [sym_comment] = "comment",
   [sym_number] = "number",
+  [sym__punctuation] = "_punctuation",
   [aux_sym_source_file_repeat1] = "source_file_repeat1",
 };
 
@@ -66,11 +82,19 @@ static const TSSymbol ts_symbol_map[] = {
   [sym_identifier] = sym_identifier,
   [sym_type_identifier] = sym_type_identifier,
   [sym_operator] = sym_operator,
-  [sym_punctuation] = sym_punctuation,
+  [anon_sym_LPAREN] = anon_sym_LPAREN,
+  [anon_sym_RPAREN] = anon_sym_RPAREN,
+  [anon_sym_LBRACK] = anon_sym_LBRACK,
+  [anon_sym_RBRACK] = anon_sym_RBRACK,
+  [anon_sym_LBRACE] = anon_sym_LBRACE,
+  [anon_sym_RBRACE] = anon_sym_RBRACE,
+  [anon_sym_COMMA] = anon_sym_COMMA,
+  [anon_sym_COLON] = anon_sym_COLON,
   [sym_source_file] = sym_source_file,
   [sym__token] = sym__token,
   [sym_comment] = sym_comment,
   [sym_number] = sym_number,
+  [sym__punctuation] = sym__punctuation,
   [aux_sym_source_file_repeat1] = aux_sym_source_file_repeat1,
 };
 
@@ -119,9 +143,37 @@ static const TSSymbolMetadata ts_symbol_metadata[] = {
     .visible = true,
     .named = true,
   },
-  [sym_punctuation] = {
+  [anon_sym_LPAREN] = {
     .visible = true,
-    .named = true,
+    .named = false,
+  },
+  [anon_sym_RPAREN] = {
+    .visible = true,
+    .named = false,
+  },
+  [anon_sym_LBRACK] = {
+    .visible = true,
+    .named = false,
+  },
+  [anon_sym_RBRACK] = {
+    .visible = true,
+    .named = false,
+  },
+  [anon_sym_LBRACE] = {
+    .visible = true,
+    .named = false,
+  },
+  [anon_sym_RBRACE] = {
+    .visible = true,
+    .named = false,
+  },
+  [anon_sym_COMMA] = {
+    .visible = true,
+    .named = false,
+  },
+  [anon_sym_COLON] = {
+    .visible = true,
+    .named = false,
   },
   [sym_source_file] = {
     .visible = true,
@@ -137,6 +189,10 @@ static const TSSymbolMetadata ts_symbol_metadata[] = {
   },
   [sym_number] = {
     .visible = true,
+    .named = true,
+  },
+  [sym__punctuation] = {
+    .visible = false,
     .named = true,
   },
   [aux_sym_source_file_repeat1] = {
@@ -174,18 +230,20 @@ static bool ts_lex(TSLexer *lexer, TSStateId state) {
   switch (state) {
     case 0:
       if (eof) ADVANCE(4);
-      if (lookahead == '-') ADVANCE(17);
-      if (lookahead == '0') ADVANCE(13);
+      ADVANCE_MAP(
+        '(', 19,
+        ')', 20,
+        ',', 25,
+        '-', 17,
+        '0', 13,
+        ':', 26,
+        '[', 21,
+        ']', 22,
+        '{', 23,
+        '}', 24,
+      );
       if (('\t' <= lookahead && lookahead <= '\r') ||
           lookahead == ' ') SKIP(0);
-      if (lookahead == '(' ||
-          lookahead == ')' ||
-          lookahead == ',' ||
-          lookahead == ':' ||
-          lookahead == '[' ||
-          lookahead == ']' ||
-          lookahead == '{' ||
-          lookahead == '}') ADVANCE(19);
       if (('1' <= lookahead && lookahead <= '9')) ADVANCE(14);
       if (lookahead == '!' ||
           ('$' <= lookahead && lookahead <= '&') ||
@@ -303,7 +361,28 @@ static bool ts_lex(TSLexer *lexer, TSStateId state) {
       if (set_contains(sym_operator_character_set_1, 10, lookahead)) ADVANCE(18);
       END_STATE();
     case 19:
-      ACCEPT_TOKEN(sym_punctuation);
+      ACCEPT_TOKEN(anon_sym_LPAREN);
+      END_STATE();
+    case 20:
+      ACCEPT_TOKEN(anon_sym_RPAREN);
+      END_STATE();
+    case 21:
+      ACCEPT_TOKEN(anon_sym_LBRACK);
+      END_STATE();
+    case 22:
+      ACCEPT_TOKEN(anon_sym_RBRACK);
+      END_STATE();
+    case 23:
+      ACCEPT_TOKEN(anon_sym_LBRACE);
+      END_STATE();
+    case 24:
+      ACCEPT_TOKEN(anon_sym_RBRACE);
+      END_STATE();
+    case 25:
+      ACCEPT_TOKEN(anon_sym_COMMA);
+      END_STATE();
+    case 26:
+      ACCEPT_TOKEN(anon_sym_COLON);
       END_STATE();
     default:
       return false;
@@ -333,13 +412,21 @@ static const uint16_t ts_parse_table[LARGE_STATE_COUNT][SYMBOL_COUNT] = {
     [sym_identifier] = ACTIONS(1),
     [sym_type_identifier] = ACTIONS(1),
     [sym_operator] = ACTIONS(1),
-    [sym_punctuation] = ACTIONS(1),
+    [anon_sym_LPAREN] = ACTIONS(1),
+    [anon_sym_RPAREN] = ACTIONS(1),
+    [anon_sym_LBRACK] = ACTIONS(1),
+    [anon_sym_RBRACK] = ACTIONS(1),
+    [anon_sym_LBRACE] = ACTIONS(1),
+    [anon_sym_RBRACE] = ACTIONS(1),
+    [anon_sym_COMMA] = ACTIONS(1),
+    [anon_sym_COLON] = ACTIONS(1),
   },
   [1] = {
     [sym_source_file] = STATE(6),
     [sym__token] = STATE(2),
     [sym_comment] = STATE(2),
     [sym_number] = STATE(2),
+    [sym__punctuation] = STATE(2),
     [aux_sym_source_file_repeat1] = STATE(2),
     [ts_builtin_sym_end] = ACTIONS(3),
     [aux_sym_comment_token1] = ACTIONS(5),
@@ -352,12 +439,20 @@ static const uint16_t ts_parse_table[LARGE_STATE_COUNT][SYMBOL_COUNT] = {
     [sym_identifier] = ACTIONS(9),
     [sym_type_identifier] = ACTIONS(9),
     [sym_operator] = ACTIONS(15),
-    [sym_punctuation] = ACTIONS(9),
+    [anon_sym_LPAREN] = ACTIONS(9),
+    [anon_sym_RPAREN] = ACTIONS(9),
+    [anon_sym_LBRACK] = ACTIONS(9),
+    [anon_sym_RBRACK] = ACTIONS(9),
+    [anon_sym_LBRACE] = ACTIONS(9),
+    [anon_sym_RBRACE] = ACTIONS(9),
+    [anon_sym_COMMA] = ACTIONS(9),
+    [anon_sym_COLON] = ACTIONS(9),
   },
   [2] = {
     [sym__token] = STATE(3),
     [sym_comment] = STATE(3),
     [sym_number] = STATE(3),
+    [sym__punctuation] = STATE(3),
     [aux_sym_source_file_repeat1] = STATE(3),
     [ts_builtin_sym_end] = ACTIONS(17),
     [aux_sym_comment_token1] = ACTIONS(5),
@@ -370,12 +465,20 @@ static const uint16_t ts_parse_table[LARGE_STATE_COUNT][SYMBOL_COUNT] = {
     [sym_identifier] = ACTIONS(19),
     [sym_type_identifier] = ACTIONS(19),
     [sym_operator] = ACTIONS(21),
-    [sym_punctuation] = ACTIONS(19),
+    [anon_sym_LPAREN] = ACTIONS(19),
+    [anon_sym_RPAREN] = ACTIONS(19),
+    [anon_sym_LBRACK] = ACTIONS(19),
+    [anon_sym_RBRACK] = ACTIONS(19),
+    [anon_sym_LBRACE] = ACTIONS(19),
+    [anon_sym_RBRACE] = ACTIONS(19),
+    [anon_sym_COMMA] = ACTIONS(19),
+    [anon_sym_COLON] = ACTIONS(19),
   },
   [3] = {
     [sym__token] = STATE(3),
     [sym_comment] = STATE(3),
     [sym_number] = STATE(3),
+    [sym__punctuation] = STATE(3),
     [aux_sym_source_file_repeat1] = STATE(3),
     [ts_builtin_sym_end] = ACTIONS(23),
     [aux_sym_comment_token1] = ACTIONS(25),
@@ -388,7 +491,14 @@ static const uint16_t ts_parse_table[LARGE_STATE_COUNT][SYMBOL_COUNT] = {
     [sym_identifier] = ACTIONS(31),
     [sym_type_identifier] = ACTIONS(31),
     [sym_operator] = ACTIONS(40),
-    [sym_punctuation] = ACTIONS(31),
+    [anon_sym_LPAREN] = ACTIONS(31),
+    [anon_sym_RPAREN] = ACTIONS(31),
+    [anon_sym_LBRACK] = ACTIONS(31),
+    [anon_sym_RBRACK] = ACTIONS(31),
+    [anon_sym_LBRACE] = ACTIONS(31),
+    [anon_sym_RBRACE] = ACTIONS(31),
+    [anon_sym_COMMA] = ACTIONS(31),
+    [anon_sym_COLON] = ACTIONS(31),
   },
   [4] = {
     [ts_builtin_sym_end] = ACTIONS(43),
@@ -402,7 +512,14 @@ static const uint16_t ts_parse_table[LARGE_STATE_COUNT][SYMBOL_COUNT] = {
     [sym_identifier] = ACTIONS(43),
     [sym_type_identifier] = ACTIONS(43),
     [sym_operator] = ACTIONS(45),
-    [sym_punctuation] = ACTIONS(43),
+    [anon_sym_LPAREN] = ACTIONS(43),
+    [anon_sym_RPAREN] = ACTIONS(43),
+    [anon_sym_LBRACK] = ACTIONS(43),
+    [anon_sym_RBRACK] = ACTIONS(43),
+    [anon_sym_LBRACE] = ACTIONS(43),
+    [anon_sym_RBRACE] = ACTIONS(43),
+    [anon_sym_COMMA] = ACTIONS(43),
+    [anon_sym_COLON] = ACTIONS(43),
   },
   [5] = {
     [ts_builtin_sym_end] = ACTIONS(47),
@@ -416,7 +533,14 @@ static const uint16_t ts_parse_table[LARGE_STATE_COUNT][SYMBOL_COUNT] = {
     [sym_identifier] = ACTIONS(47),
     [sym_type_identifier] = ACTIONS(47),
     [sym_operator] = ACTIONS(49),
-    [sym_punctuation] = ACTIONS(47),
+    [anon_sym_LPAREN] = ACTIONS(47),
+    [anon_sym_RPAREN] = ACTIONS(47),
+    [anon_sym_LBRACK] = ACTIONS(47),
+    [anon_sym_RBRACK] = ACTIONS(47),
+    [anon_sym_LBRACE] = ACTIONS(47),
+    [anon_sym_RBRACE] = ACTIONS(47),
+    [anon_sym_COMMA] = ACTIONS(47),
+    [anon_sym_COLON] = ACTIONS(47),
   },
 };
 

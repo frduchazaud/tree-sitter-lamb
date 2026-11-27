@@ -38,15 +38,35 @@
           "named": true
         },
         {
-          "type": "punctuation",
-          "named": true
-        },
-        {
           "type": "type_identifier",
           "named": true
         }
       ]
     }
+  },
+  {
+    "type": "(",
+    "named": false
+  },
+  {
+    "type": ")",
+    "named": false
+  },
+  {
+    "type": ",",
+    "named": false
+  },
+  {
+    "type": ":",
+    "named": false
+  },
+  {
+    "type": "[",
+    "named": false
+  },
+  {
+    "type": "]",
+    "named": false
   },
   {
     "type": "doc_comment",
@@ -61,11 +81,15 @@
     "named": true
   },
   {
-    "type": "punctuation",
+    "type": "type_identifier",
     "named": true
   },
   {
-    "type": "type_identifier",
-    "named": true
+    "type": "{",
+    "named": false
+  },
+  {
+    "type": "}",
+    "named": false
   }
 ]
