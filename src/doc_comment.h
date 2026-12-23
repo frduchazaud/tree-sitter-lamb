@@ -503,17 +503,6 @@ static bool scan_line_start(Reader *r, enum TokenType *token, bool *has_text) {
     }
     doc->is_in_list = true;
     *token = LIST_MARKER;
-  } else if (c == 'a') {
-    const char *next = "aliases";
-    for (; *next && peek(r) == *next; next++) read_char(r);
-    end_token(r);
-    doc->last = WORD;
-    *token = text_token(doc);
-    if (!*next) {
-      read_run(r, ' ');
-      if (peek(r) == '{') *token = DIRECTIVE;
-    }
-    return true;
   } else {
     *has_text = spaces > 0;
     return false;

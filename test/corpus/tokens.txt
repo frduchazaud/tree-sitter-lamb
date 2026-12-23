@@ -481,7 +481,7 @@ Markdown in doc comments
 --- | ---- | ------- |
 --- | x    | *y*     |
 ---
---- aliases { elm = [ `List.map` ] }
+--- @aliases { elm = [ `List.map` ] }
 x = 1
 
 ------------------
