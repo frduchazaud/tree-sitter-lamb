@@ -40,7 +40,7 @@ law "l" ∀ x. x ==> x
       (definition_name)
       (identifier)
       (keyword)
-      (identifier)
+      (recursive_name)
       (identifier)
       (keyword)
       (constructor)

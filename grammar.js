@@ -37,6 +37,8 @@ module.exports = grammar({
     $._nested_signature_start,
     $._nested_signature_end,
     $._nested_definition_start,
+    $._nested_definition_end,
+    $._recursive_start,
     $._keyword_start,
     $._deprecated_start,
     $._qualifier_dot,
@@ -97,7 +99,8 @@ module.exports = grammar({
         seq(
           $._definition_start,
           field('name', $._definition_name),
-          repeat($._token)
+          repeat($._token),
+          optional($.deprecation)
         )
       ),
 
@@ -221,14 +224,21 @@ module.exports = grammar({
         $._nested_signature_end
       ),
 
-    // The name alone: parameters and body are tokens of the enclosing item.
+    // Lasts like a nested signature. The equations of a `\cases\` that open with
+    // the name of the function are nested definitions too.
     nested_definition: ($) =>
-      seq($._nested_definition_start, field('name', $._definition_name)),
+      seq(
+        $._nested_definition_start,
+        field('name', $._definition_name),
+        repeat($._token),
+        $._nested_definition_end
+      ),
 
     _inner_token: ($) =>
       choice(
         $._keyword,
         $._contextual_keyword,
+        $._recursive_name,
         $.identifier,
         $.wildcard,
         $.qualified_name,
@@ -262,6 +272,17 @@ module.exports = grammar({
 
     _contextual_keyword: ($) =>
       seq($._keyword_start, alias($.identifier, $.keyword)),
+
+    // The name of a definition inside itself: a recursive call, or the operator
+    // in the head of an equation, `x && y = …`.
+    _recursive_name: ($) =>
+      seq(
+        $._recursive_start,
+        choice(
+          alias($.identifier, $.recursive_name),
+          alias($.operator, $.recursive_name)
+        )
+      ),
 
     cases: ($) => /\\cases\\?/,
 

@@ -86,6 +86,10 @@
           "named": true
         },
         {
+          "type": "deprecation",
+          "named": true
+        },
+        {
           "type": "field_access",
           "named": true
         },
@@ -127,6 +131,10 @@
         },
         {
           "type": "record",
+          "named": true
+        },
+        {
+          "type": "recursive_name",
           "named": true
         },
         {
@@ -209,6 +217,10 @@
           "named": true
         },
         {
+          "type": "recursive_name",
+          "named": true
+        },
+        {
           "type": "string",
           "named": true
         },
@@ -285,6 +297,10 @@
         },
         {
           "type": "record",
+          "named": true
+        },
+        {
+          "type": "recursive_name",
           "named": true
         },
         {
@@ -509,6 +525,10 @@
           "named": true
         },
         {
+          "type": "recursive_name",
+          "named": true
+        },
+        {
           "type": "string",
           "named": true
         },
@@ -670,6 +690,10 @@
           "named": true
         },
         {
+          "type": "recursive_name",
+          "named": true
+        },
+        {
           "type": "row_type",
           "named": true
         },
@@ -753,6 +777,10 @@
           "named": true
         },
         {
+          "type": "recursive_name",
+          "named": true
+        },
+        {
           "type": "string",
           "named": true
         },
@@ -828,6 +856,10 @@
           "named": true
         },
         {
+          "type": "recursive_name",
+          "named": true
+        },
+        {
           "type": "string",
           "named": true
         },
@@ -860,6 +892,84 @@
           }
         ]
       }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "cases",
+          "named": true
+        },
+        {
+          "type": "character",
+          "named": true
+        },
+        {
+          "type": "constructor",
+          "named": true
+        },
+        {
+          "type": "field_access",
+          "named": true
+        },
+        {
+          "type": "identifier",
+          "named": true
+        },
+        {
+          "type": "keyword",
+          "named": true
+        },
+        {
+          "type": "list",
+          "named": true
+        },
+        {
+          "type": "nested_definition",
+          "named": true
+        },
+        {
+          "type": "nested_signature",
+          "named": true
+        },
+        {
+          "type": "number",
+          "named": true
+        },
+        {
+          "type": "operator",
+          "named": true
+        },
+        {
+          "type": "parenthesized",
+          "named": true
+        },
+        {
+          "type": "qualified_name",
+          "named": true
+        },
+        {
+          "type": "record",
+          "named": true
+        },
+        {
+          "type": "recursive_name",
+          "named": true
+        },
+        {
+          "type": "string",
+          "named": true
+        },
+        {
+          "type": "typed_hole",
+          "named": true
+        },
+        {
+          "type": "wildcard",
+          "named": true
+        }
+      ]
     }
   },
   {
@@ -997,6 +1107,10 @@
           "named": true
         },
         {
+          "type": "recursive_name",
+          "named": true
+        },
+        {
           "type": "string",
           "named": true
         },
@@ -1069,6 +1183,10 @@
         },
         {
           "type": "record",
+          "named": true
+        },
+        {
+          "type": "recursive_name",
           "named": true
         },
         {
@@ -1324,6 +1442,10 @@
         },
         {
           "type": "record",
+          "named": true
+        },
+        {
+          "type": "recursive_name",
           "named": true
         },
         {
@@ -1623,6 +1745,10 @@
         },
         {
           "type": "record",
+          "named": true
+        },
+        {
+          "type": "recursive_name",
           "named": true
         },
         {
@@ -2086,6 +2212,10 @@
     "named": false
   },
   {
+    "type": "recursive_name",
+    "named": true
+  },
+  {
     "type": "string_content",
     "named": true
   },
@@ -2095,11 +2225,11 @@
   },
   {
     "type": "type",
-    "named": true
+    "named": false
   },
   {
     "type": "type",
-    "named": false
+    "named": true
   },
   {
     "type": "type_variable",

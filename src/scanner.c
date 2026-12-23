@@ -24,6 +24,8 @@ enum TokenType {
   NESTED_SIGNATURE_START,
   NESTED_SIGNATURE_END,
   NESTED_DEFINITION_START,
+  NESTED_DEFINITION_END,
+  RECURSIVE_START,
   KEYWORD_START,
   DEPRECATED_START,
   QUALIFIER_DOT,
@@ -38,7 +40,19 @@ enum TokenType {
 /* What is read of a line; a head longer than this is not recognised. */
 #define LINE_MAX_LENGTH 512
 
+/* Definitions nested deeper than this are not recognised. */
+#define MAX_DEFINITIONS 16
+
+/* A definition being read. `indent` is 0 for a top-level one. */
 typedef struct {
+  uint32_t name_hash;
+  uint16_t indent;
+} Definition;
+
+typedef struct {
+  /* The enclosing definitions, outermost first. */
+  Definition definitions[MAX_DEFINITIONS];
+  uint16_t definition_count;
   /* Indentation of the nested signature being read. */
   uint16_t signature_indent;
   /* Whether `handle` was read and its `with` was not. */
@@ -195,6 +209,56 @@ static Head head_of_line(const Line *line) {
   return NOT_A_HEAD;
 }
 
+/* The end of the name, word or operator, that opens a line. */
+static unsigned name_end(const Line *line) {
+  return is_symbol(line->at[0]) ? operator_end(line, 0) : word_end(line, 0);
+}
+
+static uint32_t hash_name(const Line *line) {
+  uint32_t hash = 2166136261u; /* FNV-1a */
+  unsigned end = name_end(line);
+  for (unsigned i = 0; i < end; i++) {
+    hash = (hash ^ (uint32_t)line->at[i]) * 16777619u;
+  }
+  return hash;
+}
+
+static void open_definition(Scanner *scanner, const Line *line,
+                            uint32_t indent) {
+  Definition *definition = &scanner->definitions[scanner->definition_count++];
+  definition->name_hash = hash_name(line);
+  definition->indent = indent > UINT16_MAX ? UINT16_MAX : (uint16_t)indent;
+}
+
+/* The innermost definition, if it is a nested one. */
+static const Definition *nested_definition(const Scanner *scanner) {
+  if (scanner->definition_count == 0) return NULL;
+  const Definition *last =
+      &scanner->definitions[scanner->definition_count - 1];
+  return last->indent > 0 ? last : NULL;
+}
+
+/* Whether the name that opens `line` is that of an enclosing definition. */
+static bool is_recursive(const Scanner *scanner, const Line *line) {
+  if (!is_lower(line->at[0]) && !is_symbol(line->at[0])) return false;
+
+  unsigned end = name_end(line);
+  if (is_symbol(line->at[0])) {
+    /* `?hole`, `.field` and `$"` are no operators. */
+    int32_t last = line->at[end - 1], next = line->at[end];
+    if ((last == '?' || last == '.') && is_word(next)) return false;
+    if (last == '$' && next == '"') return false;
+  } else if (head_of_operator(line, skip_spaces(line, end)) != NOT_A_HEAD) {
+    return false; /* The label of a record field. */
+  }
+
+  uint32_t hash = hash_name(line);
+  for (unsigned i = 0; i < scanner->definition_count; i++) {
+    if (scanner->definitions[i].name_hash == hash) return true;
+  }
+  return false;
+}
+
 /* The keyword the first word of a line is because of its position, if any. */
 static bool keyword_of_line(const Line *line, unsigned column,
                             enum TokenType *token) {
@@ -347,8 +411,8 @@ static bool scan(Scanner *scanner, TSLexer *lexer, const bool *valid) {
     }
   }
 
-  /* Where a signature ends: before the space, so that what follows still sees
-   * that it starts a line. */
+  /* The tokens that close something end here, before the space, so that what
+   * follows still sees that it starts a line. */
   lexer->mark_end(lexer);
 
   bool is_line_start = false;
@@ -357,9 +421,16 @@ static bool scan(Scanner *scanner, TSLexer *lexer, const bool *valid) {
     lexer->advance(lexer, true);
   }
 
+  const Definition *nested = nested_definition(scanner);
+
   if (lexer->eof(lexer)) {
-    return !is_recovering && (emit(lexer, valid, NESTED_SIGNATURE_END) ||
-                              emit(lexer, valid, UNCLOSED));
+    if (is_recovering) return false;
+    if (nested && valid[NESTED_DEFINITION_END]) {
+      scanner->definition_count--;
+      return emit(lexer, valid, NESTED_DEFINITION_END);
+    }
+    return emit(lexer, valid, NESTED_SIGNATURE_END) ||
+           emit(lexer, valid, UNCLOSED);
   }
 
   int32_t first = lexer->lookahead;
@@ -371,19 +442,32 @@ static bool scan(Scanner *scanner, TSLexer *lexer, const bool *valid) {
     if (column == 0) is_line_start = true;
   }
 
-  if (!is_recovering && is_line_start && valid[NESTED_SIGNATURE_END] &&
-      column <= scanner->signature_indent) {
-    return emit(lexer, valid, NESTED_SIGNATURE_END);
+  bool is_closing = false;
+  enum TokenType closing = ERROR_RECOVERY;
+  if (!is_recovering && is_line_start) {
+    if (valid[NESTED_SIGNATURE_END] && column <= scanner->signature_indent) {
+      is_closing = true;
+      closing = NESTED_SIGNATURE_END;
+    } else if (valid[UNCLOSED] && column == 0 && !is_among(first, ")]}")) {
+      /* A bracket left open ends before the next item, so as not to hide it. */
+      is_closing = true;
+      closing = UNCLOSED;
+    } else if (valid[NESTED_DEFINITION_END] && nested &&
+               column <= nested->indent) {
+      is_closing = true;
+      closing = NESTED_DEFINITION_END;
+    }
   }
-
-  lexer->mark_end(lexer);
+  if (!is_closing) lexer->mark_end(lexer);
 
   Line line;
   line.length = 0;
 
-  if (first == '{') {
+  /* A comment closes nothing, whatever its indentation. */
+  if (first == '{' || first == '-') {
     advance(lexer);
     if (lexer->lookahead == '-') {
+      if (first == '-') return false;
       scan_block_comment(lexer);
       return true;
     }
@@ -392,23 +476,28 @@ static bool scan(Scanner *scanner, TSLexer *lexer, const bool *valid) {
 
   if (is_recovering) return false;
 
+  if (is_closing) {
+    if (closing == NESTED_DEFINITION_END) scanner->definition_count--;
+    return emit(lexer, valid, closing);
+  }
+
+  bool may_be_recursive = valid[RECURSIVE_START] &&
+                          scanner->definition_count > 0 &&
+                          (is_lower(first) || is_symbol(first));
+
   if (!is_line_start) {
-    if (!valid[KEYWORD_START] || (first != 'p' && first != 'h' && first != 'w')) {
-      return false;
-    }
+    bool may_be_keyword = valid[KEYWORD_START] && is_among(first, "phw");
+    if (!may_be_recursive && !may_be_keyword) return false;
+
     read_line(lexer, &line);
-    return is_inline_keyword(scanner, &line) &&
-           emit(lexer, valid, KEYWORD_START);
+    if (may_be_keyword && is_inline_keyword(scanner, &line)) {
+      return emit(lexer, valid, KEYWORD_START);
+    }
+    return may_be_recursive && is_recursive(scanner, &line) &&
+           emit(lexer, valid, RECURSIVE_START);
   }
 
   read_line(lexer, &line);
-  if (is_comment(&line, 0)) return false;
-
-  /* A bracket left open ends before the next item, so as not to hide it. */
-  if (valid[UNCLOSED] && column == 0 && first != ')' && first != ']' &&
-      first != '}') {
-    return emit(lexer, valid, UNCLOSED);
-  }
 
   enum TokenType keyword;
   bool is_keyword = keyword_of_line(&line, column, &keyword);
@@ -416,9 +505,11 @@ static bool scan(Scanner *scanner, TSLexer *lexer, const bool *valid) {
 
   /* Column 0 opens an item, unless that has just been said. */
   if (column == 0 && valid[ITEM_START]) {
+    scanner->definition_count = 0;
     if (is_keyword && (keyword == HEADER_START || keyword == PHANTOM_START)) {
       return emit(lexer, valid, keyword);
     }
+    if (head == DEFINITION_HEAD) open_definition(scanner, &line, 0);
     return emit(lexer, valid,
                 head == SIGNATURE_HEAD    ? SIGNATURE_START
                 : head == DEFINITION_HEAD ? DEFINITION_START
@@ -434,10 +525,14 @@ static bool scan(Scanner *scanner, TSLexer *lexer, const bool *valid) {
     scanner->signature_indent = column > UINT16_MAX ? UINT16_MAX : column;
     return emit(lexer, valid, NESTED_SIGNATURE_START);
   }
-  if (column > 0 && head == DEFINITION_HEAD) {
+  if (column > 0 && head == DEFINITION_HEAD &&
+      valid[NESTED_DEFINITION_START] &&
+      scanner->definition_count < MAX_DEFINITIONS) {
+    open_definition(scanner, &line, column);
     return emit(lexer, valid, NESTED_DEFINITION_START);
   }
-  return false;
+  return may_be_recursive && is_recursive(scanner, &line) &&
+         emit(lexer, valid, RECURSIVE_START);
 }
 
 void *tree_sitter_lamb_external_scanner_create(void) {

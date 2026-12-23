@@ -24,8 +24,8 @@ mul x = x
       (definition_name)
       (identifier)
       (nested_definition
-        (definition_name))
-      (identifier)
+        (definition_name)
+        (identifier))
       (identifier)))
   (value_declaration
     (signature
@@ -64,7 +64,7 @@ infixr 5 && "and"
       (definition_name)
       (cases)
       (identifier)
-      (operator)
+      (recursive_name)
       (identifier)
       (identifier)))
   (value_declaration
@@ -317,11 +317,11 @@ after = 1
       (operator)
       (type_variable))
     (nested_definition
-      (definition_name))
-    (identifier)
-    (identifier)
-    (operator)
-    (identifier)
+      (definition_name)
+      (identifier)
+      (identifier)
+      (operator)
+      (identifier))
     (keyword)
     (string
       (string_content))
@@ -361,10 +361,10 @@ instance Functor (Res err) =
         (type)
         (type_variable)))
     (nested_definition
-      (definition_name))
-    (identifier)
-    (identifier)
-    (identifier)))
+      (definition_name)
+      (identifier)
+      (identifier)
+      (identifier))))
 
 ==================
 Headers
@@ -404,3 +404,142 @@ use Str len
   (header
     (type)
     (identifier)))
+
+==================
+The operator of an equation and a recursive call
+==================
+
+++ = \cases\
+    xs ++ ys = Cons x (more ++ ys)
+len xs = 1 + len (tail xs) List.len { len = r.len }
+other = len
+
+---
+
+(source_file
+  (value_declaration
+    (definition
+      (definition_name)
+      (cases)
+      (identifier)
+      (recursive_name)
+      (identifier)
+      (constructor)
+      (identifier)
+      (parenthesized
+        (identifier)
+        (recursive_name)
+        (identifier))))
+  (value_declaration
+    (definition
+      (definition_name)
+      (identifier)
+      (number)
+      (operator)
+      (recursive_name)
+      (parenthesized
+        (identifier)
+        (identifier))
+      (qualified_name
+        (type)
+        (identifier))
+      (record
+        (field
+          (field_name))
+        (identifier)
+        (field_access))))
+  (value_declaration
+    (definition
+      (definition_name)
+      (identifier))))
+
+==================
+A name is recursive only inside its definition
+==================
+
+f x =
+    go : Int -> Int
+    go n = go (n - 1)
+-- a comment closes nothing
+        + go 2
+    go x
+        f
+
+---
+
+(source_file
+  (value_declaration
+    (definition
+      (definition_name)
+      (identifier)
+      (nested_signature
+        (definition_name)
+        (type)
+        (operator)
+        (type))
+      (nested_definition
+        (definition_name)
+        (identifier)
+        (recursive_name)
+        (parenthesized
+          (identifier)
+          (operator)
+          (number))
+        (comment)
+        (operator)
+        (recursive_name)
+        (number))
+      (identifier)
+      (identifier)
+      (recursive_name))))
+
+==================
+Equations that open with the function
+==================
+
+area = \cases\
+    area (A r) = area r
+    area (B { w }) =
+        w
+
+---
+
+(source_file
+  (value_declaration
+    (definition
+      (definition_name)
+      (cases)
+      (nested_definition
+        (definition_name)
+        (parenthesized
+          (constructor)
+          (identifier))
+        (recursive_name)
+        (identifier))
+      (nested_definition
+        (definition_name)
+        (parenthesized
+          (constructor)
+          (record
+            (identifier)))
+        (identifier)))))
+
+==================
+A deprecated definition
+==================
+
+f x = x
+  deprecated "no"
+
+---
+
+(source_file
+  (value_declaration
+    (definition
+      (definition_name)
+      (identifier)
+      (identifier)
+      (deprecation
+        (keyword)
+        (string
+          (string_content))))))

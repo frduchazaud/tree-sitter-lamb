@@ -173,6 +173,18 @@
               "type": "SYMBOL",
               "name": "_token"
             }
+          },
+          {
+            "type": "CHOICE",
+            "members": [
+              {
+                "type": "SYMBOL",
+                "name": "deprecation"
+              },
+              {
+                "type": "BLANK"
+              }
+            ]
           }
         ]
       }
@@ -908,6 +920,17 @@
             "type": "SYMBOL",
             "name": "_definition_name"
           }
+        },
+        {
+          "type": "REPEAT",
+          "content": {
+            "type": "SYMBOL",
+            "name": "_token"
+          }
+        },
+        {
+          "type": "SYMBOL",
+          "name": "_nested_definition_end"
         }
       ]
     },
@@ -921,6 +944,10 @@
         {
           "type": "SYMBOL",
           "name": "_contextual_keyword"
+        },
+        {
+          "type": "SYMBOL",
+          "name": "_recursive_name"
         },
         {
           "type": "SYMBOL",
@@ -1049,6 +1076,38 @@
           },
           "named": true,
           "value": "keyword"
+        }
+      ]
+    },
+    "_recursive_name": {
+      "type": "SEQ",
+      "members": [
+        {
+          "type": "SYMBOL",
+          "name": "_recursive_start"
+        },
+        {
+          "type": "CHOICE",
+          "members": [
+            {
+              "type": "ALIAS",
+              "content": {
+                "type": "SYMBOL",
+                "name": "identifier"
+              },
+              "named": true,
+              "value": "recursive_name"
+            },
+            {
+              "type": "ALIAS",
+              "content": {
+                "type": "SYMBOL",
+                "name": "operator"
+              },
+              "named": true,
+              "value": "recursive_name"
+            }
+          ]
         }
       ]
     },
@@ -2246,6 +2305,14 @@
     {
       "type": "SYMBOL",
       "name": "_nested_definition_start"
+    },
+    {
+      "type": "SYMBOL",
+      "name": "_nested_definition_end"
+    },
+    {
+      "type": "SYMBOL",
+      "name": "_recursive_start"
     },
     {
       "type": "SYMBOL",

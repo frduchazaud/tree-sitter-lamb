@@ -24,8 +24,9 @@ A file is a sequence of top-level items, one for each line that starts in column
 `type_alias`, `phantom_declaration`, `interface_declaration`,
 `instance_declaration`, `fixity_declaration`, `header`, `expect`.
 
-Inside an item, brackets, strings, types and record fields are modelled. Expressions
-and indented scopes are not: they are a flat sequence of tokens, because their syntax
+Inside an item, brackets, strings, types, record fields and nested definitions are
+modelled, and the name of a definition inside itself is a `recursive_name`.
+Expressions are not modelled: they are a flat sequence of tokens, because their syntax
 still moves. So there is no `when` or `if` node, and a type is told from a tag by its
 place, not by its declaration.
 
