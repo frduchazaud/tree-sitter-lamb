@@ -379,7 +379,8 @@ use Str len
   (header
     (keyword)
     (list
-      (identifier))
+      (identifier
+        (effect_suffix)))
     (record
       (identifier)
       (keyword)
@@ -392,7 +393,8 @@ use Str len
       (type)
       (type)
       (operator)
-      (identifier)))
+      (identifier
+        (effect_suffix))))
   (header
     (type)
     (list

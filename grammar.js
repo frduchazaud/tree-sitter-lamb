@@ -207,9 +207,15 @@ module.exports = grammar({
 
     _definition_name: ($) =>
       choice(
-        alias($.identifier, $.definition_name),
+        alias($._name, $.definition_name),
         alias($.operator, $.definition_name)
       ),
+
+    // A name, and the `!` that ends the name of an effect. It is always aliased, so
+    // `read!` is one node with an `effect_suffix` inside.
+    _name: ($) => seq(alias($.identifier, 'name'), optional($.effect_suffix)),
+
+    effect_suffix: ($) => token.immediate(prec(1, /!+/)),
 
     _type_name: ($) => alias($.type_identifier, $.type),
 
@@ -250,11 +256,11 @@ module.exports = grammar({
         $._keyword,
         $._contextual_keyword,
         $._recursive_name,
-        $.identifier,
+        alias($._name, $.identifier),
         $.wildcard,
         $.qualified_name,
         alias($.type_identifier, $.constructor),
-        $.field_access,
+        seq($.field_access, optional($.effect_suffix)),
         $.typed_hole,
         $.number,
         $.character,
@@ -294,7 +300,7 @@ module.exports = grammar({
       seq(
         $._recursive_start,
         choice(
-          alias($.identifier, $.recursive_name),
+          alias($._name, $.recursive_name),
           alias($.operator, $.recursive_name)
         )
       ),
@@ -306,7 +312,7 @@ module.exports = grammar({
         field('qualifier', alias($.type_identifier, $.type)),
         alias($._qualifier_dot, '.'),
         choice(
-          $.identifier,
+          alias($._name, $.identifier),
           alias($.type_identifier, $.constructor),
           $.qualified_name,
           $.row_type
@@ -331,7 +337,7 @@ module.exports = grammar({
       prec(
         1,
         seq(
-          field('name', alias($.identifier, $.field_name)),
+          field('name', alias($._name, $.field_name)),
           choice('=', $.annotation)
         )
       ),
@@ -407,14 +413,14 @@ module.exports = grammar({
       bracketed($, '{', '}', choice($._type_token, '|', ',', $.field_type)),
 
     field_type: ($) =>
-      prec(1, seq(field('name', alias($.identifier, $.field_name)), ':')),
+      prec(1, seq(field('name', alias($._name, $.field_name)), ':')),
 
     // --- Headers: `module`, `use`, `app`, `platform` -----------------------------
 
     _header_token: ($) =>
       choice(
         alias($.type_identifier, $.type),
-        $.identifier,
+        alias($._name, $.identifier),
         $.wildcard,
         $.operator,
         $.string,
@@ -496,8 +502,8 @@ module.exports = grammar({
 
     character: ($) => /'(\\u\{[^}\n]*\}|\\[^\n]|[^'\\\n])'/,
 
-    // `x'` is a name, and so is an effect, `read!`.
-    identifier: ($) => /[a-z][a-zA-Z0-9_]*'*!*/,
+    // `x'` is a name. The `!` of an effect is a token of its own, see `_name`.
+    identifier: ($) => /[a-z][a-zA-Z0-9_]*'*/,
 
     type_identifier: ($) => /[A-Z][a-zA-Z0-9_]*'*/,
 

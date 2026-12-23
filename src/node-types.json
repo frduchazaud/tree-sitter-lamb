@@ -94,6 +94,10 @@
           "named": true
         },
         {
+          "type": "effect_suffix",
+          "named": true
+        },
+        {
           "type": "field_access",
           "named": true
         },
@@ -157,6 +161,21 @@
     }
   },
   {
+    "type": "definition_name",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": false,
+      "required": false,
+      "types": [
+        {
+          "type": "effect_suffix",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
     "type": "deprecation",
     "named": true,
     "fields": {},
@@ -174,6 +193,10 @@
         },
         {
           "type": "constructor",
+          "named": true
+        },
+        {
+          "type": "effect_suffix",
           "named": true
         },
         {
@@ -319,6 +342,10 @@
           "named": true
         },
         {
+          "type": "effect_suffix",
+          "named": true
+        },
+        {
           "type": "field_access",
           "named": true
         },
@@ -402,6 +429,21 @@
       "types": [
         {
           "type": "annotation",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
+    "type": "field_name",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": false,
+      "required": false,
+      "types": [
+        {
+          "type": "effect_suffix",
           "named": true
         }
       ]
@@ -501,6 +543,21 @@
     }
   },
   {
+    "type": "identifier",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": false,
+      "required": false,
+      "types": [
+        {
+          "type": "effect_suffix",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
     "type": "instance_declaration",
     "named": true,
     "fields": {
@@ -529,6 +586,10 @@
         },
         {
           "type": "constructor",
+          "named": true
+        },
+        {
+          "type": "effect_suffix",
           "named": true
         },
         {
@@ -689,6 +750,10 @@
           "named": true
         },
         {
+          "type": "effect_suffix",
+          "named": true
+        },
+        {
           "type": "field_access",
           "named": true
         },
@@ -800,6 +865,10 @@
           "named": true
         },
         {
+          "type": "effect_suffix",
+          "named": true
+        },
+        {
           "type": "field_access",
           "named": true
         },
@@ -876,6 +945,10 @@
         },
         {
           "type": "constructor",
+          "named": true
+        },
+        {
+          "type": "effect_suffix",
           "named": true
         },
         {
@@ -966,6 +1039,10 @@
         },
         {
           "type": "constructor",
+          "named": true
+        },
+        {
+          "type": "effect_suffix",
           "named": true
         },
         {
@@ -1126,6 +1203,10 @@
           "named": true
         },
         {
+          "type": "effect_suffix",
+          "named": true
+        },
+        {
           "type": "field_access",
           "named": true
         },
@@ -1210,6 +1291,10 @@
         },
         {
           "type": "constructor",
+          "named": true
+        },
+        {
+          "type": "effect_suffix",
           "named": true
         },
         {
@@ -1472,6 +1557,10 @@
           "named": true
         },
         {
+          "type": "effect_suffix",
+          "named": true
+        },
+        {
           "type": "field",
           "named": true
         },
@@ -1592,6 +1681,21 @@
         },
         {
           "type": "wildcard",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
+    "type": "recursive_name",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": false,
+      "required": false,
+      "types": [
+        {
+          "type": "effect_suffix",
           "named": true
         }
       ]
@@ -1752,6 +1856,10 @@
         },
         {
           "type": "constructor",
+          "named": true
+        },
+        {
+          "type": "effect_suffix",
           "named": true
         },
         {
@@ -2219,11 +2327,11 @@
     "named": false
   },
   {
-    "type": "definition_name",
+    "type": "doc_comment",
     "named": true
   },
   {
-    "type": "doc_comment",
+    "type": "effect_suffix",
     "named": true
   },
   {
@@ -2247,16 +2355,8 @@
     "named": true
   },
   {
-    "type": "field_name",
-    "named": true
-  },
-  {
     "type": "forall",
     "named": false
-  },
-  {
-    "type": "identifier",
-    "named": true
   },
   {
     "type": "if",
@@ -2295,6 +2395,10 @@
     "named": false
   },
   {
+    "type": "name",
+    "named": false
+  },
+  {
     "type": "number",
     "named": true
   },
@@ -2305,10 +2409,6 @@
   {
     "type": "postfix",
     "named": false
-  },
-  {
-    "type": "recursive_name",
-    "named": true
   },
   {
     "type": "string_content",
