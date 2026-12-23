@@ -114,8 +114,8 @@ f : List a ->
       (type)
       (type)
       (type_variable)
-      (parenthesized_type
-        (type)
+      (interface_list
+        (interface_name)
         (type_variable)))))
 
 ==================
@@ -143,9 +143,9 @@ type T +a =
         (type)
         (type_variable))
       (keyword)
-      (parenthesized_type
-        (type)
-        (type)))))
+      (interface_list
+        (interface_name)
+        (interface_name)))))
 
 ==================
 Record type
@@ -302,19 +302,19 @@ after = 1
 
 (source_file
   (interface_declaration
-    (type)
-    (type_variable)
-    (parenthesized_type
-      (type)
-      (type_variable))
+    (interface_name)
+    (interface_variable)
+    (interface_list
+      (interface_name)
+      (interface_variable))
     (nested_signature
       (definition_name)
-      (type_variable))
+      (interface_variable))
     (nested_signature
       (definition_name)
-      (type_variable)
+      (interface_variable)
       (operator)
-      (type_variable))
+      (interface_variable))
     (nested_definition
       (definition_name)
       (identifier)
@@ -350,11 +350,11 @@ instance Functor (Res err) =
 (source_file
   (instance_declaration
     (instance_head
-      (type)
+      (interface_name)
       (type)))
   (instance_declaration
     (instance_head
-      (type)
+      (interface_name)
       (parenthesized_type
         (type)
         (type_variable)))
@@ -543,3 +543,130 @@ f x = x
         (keyword)
         (string
           (string_content))))))
+
+==================
+The variables of an interface
+==================
+
+interface Apply f | (Functor f) =
+    ap : f (a -> b) ->
+        f a -> { f : f b }
+    law "L" ∀ f x. map f x ==> (y : f x)
+
+g : f a
+interface R a | (S a, T a)
+++ : a
+
+---
+
+(source_file
+  (interface_declaration
+    (interface_name)
+    (interface_variable)
+    (interface_list
+      (interface_name)
+      (interface_variable))
+    (nested_signature
+      (definition_name)
+      (interface_variable)
+      (parenthesized_type
+        (type_variable)
+        (operator)
+        (type_variable))
+      (operator)
+      (interface_variable)
+      (type_variable)
+      (operator)
+      (record_type
+        (field_type
+          (field_name))
+        (interface_variable)
+        (type_variable)))
+    (keyword)
+    (string
+      (string_content))
+    (identifier)
+    (identifier)
+    (operator)
+    (identifier)
+    (identifier)
+    (identifier)
+    (operator)
+    (parenthesized
+      (identifier)
+      (annotation
+        (interface_variable)
+        (type_variable))))
+  (value_declaration
+    (signature
+      (definition_name)
+      (type_variable)
+      (type_variable)))
+  (interface_declaration
+    (interface_name)
+    (interface_variable)
+    (interface_list
+      (interface_name)
+      (interface_variable)
+      (interface_name)
+      (interface_variable)))
+  (value_declaration
+    (signature
+      (definition_name)
+      (type_variable))))
+
+==================
+Interfaces in constraints, instances and derivations
+==================
+
+f : List a -> [ A | B ] (T a)
+    | (Eq (List a), Ord a)
+instance Functor (Res err) =
+    map = f
+type T = A (Int, Str) | B
+    derive (Eq, Ord)
+
+---
+
+(source_file
+  (value_declaration
+    (signature
+      (definition_name)
+      (type)
+      (type_variable)
+      (operator)
+      (row_type
+        (constructor)
+        (constructor))
+      (parenthesized_type
+        (type)
+        (type_variable))
+      (interface_list
+        (interface_name)
+        (parenthesized_type
+          (type)
+          (type_variable))
+        (interface_name)
+        (type_variable))))
+  (instance_declaration
+    (instance_head
+      (interface_name)
+      (parenthesized_type
+        (type)
+        (type_variable)))
+    (nested_definition
+      (definition_name)
+      (identifier)))
+  (type_declaration
+    (type)
+    (variant
+      (constructor)
+      (parenthesized_type
+        (type)
+        (type)))
+    (variant
+      (constructor)
+      (keyword)
+      (interface_list
+        (interface_name)
+        (interface_name)))))

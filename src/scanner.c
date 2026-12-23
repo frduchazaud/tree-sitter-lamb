@@ -26,6 +26,7 @@ enum TokenType {
   NESTED_DEFINITION_START,
   NESTED_DEFINITION_END,
   RECURSIVE_START,
+  INTERFACE_VARIABLE_START,
   KEYWORD_START,
   DEPRECATED_START,
   QUALIFIER_DOT,
@@ -43,6 +44,9 @@ enum TokenType {
 /* Definitions nested deeper than this are not recognised. */
 #define MAX_DEFINITIONS 16
 
+/* An interface with more variables than this has the first ones only. */
+#define MAX_INTERFACE_VARIABLES 8
+
 /* A definition being read. `indent` is 0 for a top-level one. */
 typedef struct {
   uint32_t name_hash;
@@ -53,6 +57,9 @@ typedef struct {
   /* The enclosing definitions, outermost first. */
   Definition definitions[MAX_DEFINITIONS];
   uint16_t definition_count;
+  /* The variables that the head of the interface being read introduces. */
+  uint16_t interface_variable_count;
+  uint32_t interface_variables[MAX_INTERFACE_VARIABLES];
   /* Indentation of the nested signature being read. */
   uint16_t signature_indent;
   /* Whether `handle` was read and its `with` was not. */
@@ -213,13 +220,16 @@ static unsigned name_end(const Line *line) {
   return is_symbol(line->at[0]) ? operator_end(line, 0) : word_end(line, 0);
 }
 
-static uint32_t hash_name(const Line *line) {
+static uint32_t hash_span(const Line *line, unsigned from, unsigned to) {
   uint32_t hash = 2166136261u; /* FNV-1a */
-  unsigned end = name_end(line);
-  for (unsigned i = 0; i < end; i++) {
+  for (unsigned i = from; i < to; i++) {
     hash = (hash ^ (uint32_t)line->at[i]) * 16777619u;
   }
   return hash;
+}
+
+static uint32_t hash_name(const Line *line) {
+  return hash_span(line, 0, name_end(line));
 }
 
 static void open_definition(Scanner *scanner, const Line *line,
@@ -298,6 +308,47 @@ static bool keyword_of_line(const Line *line, unsigned column,
     return true;
   }
   return false;
+}
+
+static bool is_known_variable(const Scanner *scanner, uint32_t hash) {
+  for (unsigned i = 0; i < scanner->interface_variable_count; i++) {
+    if (scanner->interface_variables[i] == hash) return true;
+  }
+  return false;
+}
+
+/* Notes the variables of a top-level line, up to its `=`, if it opens an
+ * interface; else forgets those of the last one. */
+static void read_interface_variables(Scanner *scanner, const Line *line) {
+  scanner->interface_variable_count = 0;
+  unsigned i = word_end(line, 0);
+  if (!is_the_word(line, 0, i, "interface")) return;
+
+  while (line->at[i] && !is_comment(line, i)) {
+    unsigned from = i;
+    if (is_word(line->at[i])) {
+      i = word_end(line, i);
+      uint32_t hash = hash_span(line, from, i);
+      if (is_lower(line->at[from]) && !is_known_variable(scanner, hash) &&
+          scanner->interface_variable_count < MAX_INTERFACE_VARIABLES) {
+        scanner->interface_variables[scanner->interface_variable_count++] = hash;
+      }
+    } else if (is_symbol(line->at[i])) {
+      if (head_of_operator(line, i) == DEFINITION_HEAD) return;
+      i = operator_end(line, i);
+    } else {
+      i++;
+    }
+  }
+}
+
+/* Whether the name that opens `line` is a variable of the interface, and not the
+ * label of a record field. */
+static bool is_interface_variable(const Scanner *scanner, const Line *line) {
+  unsigned end = word_end(line, 0);
+  return is_lower(line->at[0]) &&
+         head_of_operator(line, skip_spaces(line, end)) != SIGNATURE_HEAD &&
+         is_known_variable(scanner, hash_span(line, 0, end));
 }
 
 /* The keywords that may stand anywhere in a line. */
@@ -484,14 +535,20 @@ static bool scan(Scanner *scanner, TSLexer *lexer, const bool *valid) {
   bool may_be_recursive = valid[RECURSIVE_START] &&
                           scanner->definition_count > 0 &&
                           (is_lower(first) || is_symbol(first));
+  bool may_be_variable = valid[INTERFACE_VARIABLE_START] &&
+                         scanner->interface_variable_count > 0 &&
+                         is_lower(first);
 
   if (!is_line_start) {
     bool may_be_keyword = valid[KEYWORD_START] && is_among(first, "phw");
-    if (!may_be_recursive && !may_be_keyword) return false;
+    if (!may_be_recursive && !may_be_variable && !may_be_keyword) return false;
 
     read_line(lexer, &line);
     if (may_be_keyword && is_inline_keyword(scanner, &line)) {
       return emit(lexer, valid, KEYWORD_START);
+    }
+    if (may_be_variable && is_interface_variable(scanner, &line)) {
+      return emit(lexer, valid, INTERFACE_VARIABLE_START);
     }
     return may_be_recursive && is_recursive(scanner, &line) &&
            emit(lexer, valid, RECURSIVE_START);
@@ -506,6 +563,7 @@ static bool scan(Scanner *scanner, TSLexer *lexer, const bool *valid) {
   /* Column 0 opens an item, unless that has just been said. */
   if (column == 0 && valid[ITEM_START]) {
     scanner->definition_count = 0;
+    read_interface_variables(scanner, &line);
     if (is_keyword && (keyword == HEADER_START || keyword == PHANTOM_START)) {
       return emit(lexer, valid, keyword);
     }
@@ -530,6 +588,9 @@ static bool scan(Scanner *scanner, TSLexer *lexer, const bool *valid) {
       scanner->definition_count < MAX_DEFINITIONS) {
     open_definition(scanner, &line, column);
     return emit(lexer, valid, NESTED_DEFINITION_START);
+  }
+  if (may_be_variable && is_interface_variable(scanner, &line)) {
+    return emit(lexer, valid, INTERFACE_VARIABLE_START);
   }
   return may_be_recursive && is_recursive(scanner, &line) &&
          emit(lexer, valid, RECURSIVE_START);

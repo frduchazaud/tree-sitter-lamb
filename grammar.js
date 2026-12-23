@@ -42,6 +42,7 @@ module.exports = grammar({
     $._nested_definition_start,
     $._nested_definition_end,
     $._recursive_start,
+    $._interface_variable_start,
     $._keyword_start,
     $._deprecated_start,
     $._qualifier_dot,
@@ -93,7 +94,7 @@ module.exports = grammar({
         $._signature_start,
         field('name', $._definition_name),
         ':',
-        repeat(choice($._type_token, '|')),
+        repeat(choice($._type_token, $._constraints)),
         optional($.deprecation)
       ),
 
@@ -112,7 +113,7 @@ module.exports = grammar({
         $._item_start,
         'type',
         field('name', $._type_name),
-        repeat(choice($._type_token, '|')),
+        repeat(choice($._type_token, $._constraints)),
         optional(seq('=', optional('|'), $.variant, repeat(seq('|', $.variant)))),
         optional($.deprecation)
       ),
@@ -125,7 +126,7 @@ module.exports = grammar({
         'type',
         'alias',
         field('name', $._type_name),
-        repeat(choice($._type_token, '|')),
+        repeat(choice($._type_token, $._constraints)),
         optional(seq('=', repeat(choice($._type_token, '|')))),
         optional($.deprecation)
       ),
@@ -149,8 +150,8 @@ module.exports = grammar({
         seq(
           $._item_start,
           'interface',
-          field('name', $._type_name),
-          repeat(choice($._type_token, '|')),
+          field('name', $._interface_name),
+          repeat(choice($._type_token, $._constraints)),
           optional(seq('=', repeat($._token)))
         )
       ),
@@ -165,7 +166,11 @@ module.exports = grammar({
         )
       ),
 
-    instance_head: ($) => repeat1(choice($._type_token, '|')),
+    instance_head: ($) =>
+      choice(
+        seq($._interface_name, repeat(choice($._type_token, $._constraints))),
+        repeat1(choice($._type_token, $._constraints))
+      ),
 
     fixity_declaration: ($) =>
       seq(
@@ -219,6 +224,8 @@ module.exports = grammar({
 
     _type_name: ($) => alias($.type_identifier, $.type),
 
+    _interface_name: ($) => prec(1, alias($.type_identifier, $.interface_name)),
+
     // --- Expressions and patterns: a flat sequence of tokens -------------------
 
     _token: ($) =>
@@ -237,7 +244,7 @@ module.exports = grammar({
         $._nested_signature_start,
         field('name', $._definition_name),
         ':',
-        repeat(choice($._type_token, '|', $.string)),
+        repeat(choice($._type_token, $._constraints, $.string)),
         $._nested_signature_end
       ),
 
@@ -352,6 +359,7 @@ module.exports = grammar({
         alias($.type_identifier, $.type),
         $.qualified_type,
         alias($.identifier, $.type_variable),
+        $._interface_variable,
         $.wildcard,
         $.typed_hole,
         $.operator,
@@ -359,7 +367,7 @@ module.exports = grammar({
         $.effect_arrow,
         $._quantifier,
         $.phantom_member,
-        $._contextual_keyword,
+        $._type_keyword,
         '*',
         $.parenthesized_type,
         $.row_type,
@@ -374,6 +382,41 @@ module.exports = grammar({
         token.immediate(prec(1, '{')),
         repeat(choice($._type_token, '|', ',')),
         end($, '}')
+      ),
+
+    // `| (Eq a, Len a)`, after a type.
+    _constraints: ($) => prec.right(seq('|', optional($.interface_list))),
+
+    // `derive (Eq, Ord)`.
+    _type_keyword: ($) =>
+      prec.right(seq($._contextual_keyword, optional($.interface_list))),
+
+    // Each element opens with the name of an interface.
+    interface_list: ($) =>
+      prec(
+        1,
+        seq(
+          '(',
+          optional($._interface_element),
+          repeat(seq(',', optional($._interface_element))),
+          end($, ')')
+        )
+      ),
+
+    _interface_element: ($) =>
+      prec.right(
+        choice(
+          seq($._interface_name, repeat($._type_token)),
+          repeat1($._type_token)
+        )
+      ),
+
+    // A variable that the head of the interface introduces, in the head and in the
+    // types of the members.
+    _interface_variable: ($) =>
+      seq(
+        $._interface_variable_start,
+        alias($.identifier, $.interface_variable)
       ),
 
     qualified_type: ($) =>

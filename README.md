@@ -31,7 +31,8 @@ still moves. So there is no `when` or `if` node, and a type is told from a tag b
 place, not by its declaration.
 
 `src/scanner.c` reads ahead on the line for what a context-free rule cannot see:
-where items start, which names are defined, nested comments, string contents, and
+where items start, which names are defined, which type variables come from the head of
+the interface (`interface_variable`), nested comments, string contents, and
 the words that are keywords in one position only (`law`, `derive`, `deprecated`,
 `app`, `platform`, `phantom`, `handle … with`).
 

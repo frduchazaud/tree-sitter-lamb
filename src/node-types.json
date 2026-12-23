@@ -12,6 +12,14 @@
           "named": true
         },
         {
+          "type": "interface_list",
+          "named": true
+        },
+        {
+          "type": "interface_variable",
+          "named": true
+        },
+        {
           "type": "keyword",
           "named": true
         },
@@ -272,6 +280,14 @@
       "types": [
         {
           "type": "effect_arrow",
+          "named": true
+        },
+        {
+          "type": "interface_list",
+          "named": true
+        },
+        {
+          "type": "interface_variable",
           "named": true
         },
         {
@@ -668,6 +684,18 @@
           "named": true
         },
         {
+          "type": "interface_list",
+          "named": true
+        },
+        {
+          "type": "interface_name",
+          "named": true
+        },
+        {
+          "type": "interface_variable",
+          "named": true
+        },
+        {
           "type": "keyword",
           "named": true
         },
@@ -723,7 +751,7 @@
         "required": true,
         "types": [
           {
-            "type": "type",
+            "type": "interface_name",
             "named": true
           }
         ]
@@ -759,6 +787,14 @@
         },
         {
           "type": "identifier",
+          "named": true
+        },
+        {
+          "type": "interface_list",
+          "named": true
+        },
+        {
+          "type": "interface_variable",
           "named": true
         },
         {
@@ -823,6 +859,77 @@
         },
         {
           "type": "string",
+          "named": true
+        },
+        {
+          "type": "type",
+          "named": true
+        },
+        {
+          "type": "type_variable",
+          "named": true
+        },
+        {
+          "type": "typed_hole",
+          "named": true
+        },
+        {
+          "type": "wildcard",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
+    "type": "interface_list",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "effect_arrow",
+          "named": true
+        },
+        {
+          "type": "interface_list",
+          "named": true
+        },
+        {
+          "type": "interface_name",
+          "named": true
+        },
+        {
+          "type": "interface_variable",
+          "named": true
+        },
+        {
+          "type": "keyword",
+          "named": true
+        },
+        {
+          "type": "operator",
+          "named": true
+        },
+        {
+          "type": "parenthesized_type",
+          "named": true
+        },
+        {
+          "type": "phantom_member",
+          "named": true
+        },
+        {
+          "type": "qualified_type",
+          "named": true
+        },
+        {
+          "type": "record_type",
+          "named": true
+        },
+        {
+          "type": "row_type",
           "named": true
         },
         {
@@ -1132,6 +1239,14 @@
           "named": true
         },
         {
+          "type": "interface_list",
+          "named": true
+        },
+        {
+          "type": "interface_variable",
+          "named": true
+        },
+        {
           "type": "keyword",
           "named": true
         },
@@ -1366,6 +1481,14 @@
       "types": [
         {
           "type": "effect_arrow",
+          "named": true
+        },
+        {
+          "type": "interface_list",
+          "named": true
+        },
+        {
+          "type": "interface_variable",
           "named": true
         },
         {
@@ -1640,6 +1763,14 @@
           "named": true
         },
         {
+          "type": "interface_list",
+          "named": true
+        },
+        {
+          "type": "interface_variable",
+          "named": true
+        },
+        {
           "type": "keyword",
           "named": true
         },
@@ -1718,6 +1849,14 @@
           "named": true
         },
         {
+          "type": "interface_list",
+          "named": true
+        },
+        {
+          "type": "interface_variable",
+          "named": true
+        },
+        {
           "type": "keyword",
           "named": true
         },
@@ -1789,6 +1928,14 @@
         },
         {
           "type": "effect_arrow",
+          "named": true
+        },
+        {
+          "type": "interface_list",
+          "named": true
+        },
+        {
+          "type": "interface_variable",
           "named": true
         },
         {
@@ -2016,6 +2163,14 @@
           "named": true
         },
         {
+          "type": "interface_list",
+          "named": true
+        },
+        {
+          "type": "interface_variable",
+          "named": true
+        },
+        {
           "type": "keyword",
           "named": true
         },
@@ -2087,6 +2242,14 @@
         },
         {
           "type": "effect_arrow",
+          "named": true
+        },
+        {
+          "type": "interface_list",
+          "named": true
+        },
+        {
+          "type": "interface_variable",
           "named": true
         },
         {
@@ -2173,6 +2336,14 @@
         },
         {
           "type": "effect_arrow",
+          "named": true
+        },
+        {
+          "type": "interface_list",
+          "named": true
+        },
+        {
+          "type": "interface_variable",
           "named": true
         },
         {
@@ -2381,6 +2552,14 @@
   {
     "type": "interface",
     "named": false
+  },
+  {
+    "type": "interface_name",
+    "named": true
+  },
+  {
+    "type": "interface_variable",
+    "named": true
   },
   {
     "type": "is",
