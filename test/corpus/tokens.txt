@@ -207,3 +207,53 @@ expect ((Err 1 : Res Str Int), Ok 2) [ x, ..more ] { ..base, x = 1, y : Int }
         (field_name)
         (annotation
           (type))))))
+
+==================
+The two spellings of the quantifier
+==================
+
+law ∀ x. x ==> x
+law forall x. x ==> x
+
+---
+
+(source_file
+  (other_item
+    (keyword)
+    (identifier)
+    (operator)
+    (identifier)
+    (operator)
+    (identifier))
+  (other_item
+    (keyword)
+    (identifier)
+    (operator)
+    (identifier)
+    (operator)
+    (identifier)))
+
+==================
+Rows of effects
+==================
+
+get! : {} ->{Console, e} ({} -> {}) ->{} Str
+
+---
+
+(source_file
+  (value_declaration
+    (signature
+      (definition_name)
+      (record_type)
+      (effect_arrow
+        (operator)
+        (type)
+        (type_variable))
+      (parenthesized_type
+        (record_type)
+        (operator)
+        (record_type))
+      (effect_arrow
+        (operator))
+      (type))))

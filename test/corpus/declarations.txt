@@ -51,7 +51,7 @@ infixr 5 && "and"
 (source_file
   (fixity_declaration
     (number)
-    (operator)
+    (definition_name)
     (string
       (string_content)))
   (value_declaration
@@ -219,7 +219,6 @@ old : Int -> Int
         (string
           (string_content))
         (keyword)
-        (operator)
         (identifier)
         (operator)
         (identifier)
@@ -325,7 +324,6 @@ after = 1
     (keyword)
     (string
       (string_content))
-    (operator)
     (identifier)
     (operator)
     (identifier)

@@ -14,8 +14,11 @@
  * so with empty tokens (the `_..._start` externals) placed before the name.
  */
 
-/** Every symbol an operator is made of. `$"` is longer, so it stays a string. */
-const OPERATOR = /[!$%^&*+<>~\\/|=?#:.@∀→-]+/;
+/**
+ * Every symbol an operator is made of. `$"` is longer, so it stays a string. `∀` is
+ * not one of them: it is a keyword.
+ */
+const OPERATOR = /[!$%^&*+<>~\\/|=?#:.@→-]+/;
 
 /** The end of a bracket or a string, or where it should have ended. */
 const end = ($, close) => choice(close, $._unclosed);
@@ -169,7 +172,15 @@ module.exports = grammar({
         $._item_start,
         choice('infix', 'infixl', 'infixr', 'postfix'),
         $.number,
-        field('operator', choice($.operator, '|', ':', '=')),
+        field(
+          'operator',
+          choice(
+            alias($.operator, $.definition_name),
+            alias('|', $.definition_name),
+            alias(':', $.definition_name),
+            alias('=', $.definition_name)
+          )
+        ),
         optional($.string)
       ),
 
@@ -267,8 +278,12 @@ module.exports = grammar({
         'expect',
         'dbg',
         'crash!!',
+        $._quantifier,
         $.cases
       ),
+
+    // One keyword with two spellings.
+    _quantifier: ($) => choice('forall', '∀'),
 
     _contextual_keyword: ($) =>
       seq($._keyword_start, alias($.identifier, $.keyword)),
@@ -334,12 +349,25 @@ module.exports = grammar({
         $.wildcard,
         $.typed_hole,
         $.operator,
+        alias('->', $.operator),
+        $.effect_arrow,
+        $._quantifier,
         $.phantom_member,
         $._contextual_keyword,
         '*',
         $.parenthesized_type,
         $.row_type,
         $.record_type
+      ),
+
+    // `->{Console}`: the row of effects is attached to the arrow, so `-> {}` is a
+    // plain arrow before a record.
+    effect_arrow: ($) =>
+      seq(
+        alias('->', $.operator),
+        token.immediate(prec(1, '{')),
+        repeat(choice($._type_token, '|', ',')),
+        end($, '}')
       ),
 
     qualified_type: ($) =>

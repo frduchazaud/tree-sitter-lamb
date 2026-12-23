@@ -82,8 +82,7 @@ static bool is_among(int32_t c, const char *characters) {
   return false;
 }
 static bool is_symbol(int32_t c) {
-  return c == 0x2200 /* ∀ */ || c == 0x2192 /* → */ ||
-         is_among(c, "!$%^&*+<>~\\/|=?#:.@-");
+  return c == 0x2192 /* → */ || is_among(c, "!$%^&*+<>~\\/|=?#:.@-");
 }
 
 static void advance(TSLexer *lexer) { lexer->advance(lexer, false); }
@@ -164,7 +163,7 @@ static Head head_of_line(const Line *line) {
       "if",       "then",   "else",   "when",    "is",     "as",
       "type",     "interface", "instance", "infix", "infixl", "infixr",
       "postfix",  "module", "use",    "use!",    "expect", "dbg",
-      "crash!!",
+      "crash!!",  "forall",
   };
 
   if (is_symbol(line->at[0])) {
@@ -283,7 +282,8 @@ static bool keyword_of_line(const Line *line, unsigned column,
     return true;
   }
   if (is_the_word(line, 0, end, "law")) {
-    bool is_law = c == '"' || c == 0x2200;
+    bool is_law = c == '"' || c == 0x2200 /* ∀ */ ||
+                  is_the_word(line, next, word_end(line, next), "forall");
     for (unsigned i = end; line->at[i] && !is_law; i++) {
       is_law = starts_with(line, i, "==>");
     }

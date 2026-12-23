@@ -50,7 +50,6 @@ law "l" ∀ x. x ==> x
     (keyword)
     (string
       (string_content))
-    (operator)
     (identifier)
     (operator)
     (identifier)

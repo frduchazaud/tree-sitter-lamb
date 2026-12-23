@@ -636,20 +636,40 @@
             "type": "CHOICE",
             "members": [
               {
-                "type": "SYMBOL",
-                "name": "operator"
+                "type": "ALIAS",
+                "content": {
+                  "type": "SYMBOL",
+                  "name": "operator"
+                },
+                "named": true,
+                "value": "definition_name"
               },
               {
-                "type": "STRING",
-                "value": "|"
+                "type": "ALIAS",
+                "content": {
+                  "type": "STRING",
+                  "value": "|"
+                },
+                "named": true,
+                "value": "definition_name"
               },
               {
-                "type": "STRING",
-                "value": ":"
+                "type": "ALIAS",
+                "content": {
+                  "type": "STRING",
+                  "value": ":"
+                },
+                "named": true,
+                "value": "definition_name"
               },
               {
-                "type": "STRING",
-                "value": "="
+                "type": "ALIAS",
+                "content": {
+                  "type": "STRING",
+                  "value": "="
+                },
+                "named": true,
+                "value": "definition_name"
               }
             ]
           }
@@ -1057,7 +1077,24 @@
         },
         {
           "type": "SYMBOL",
+          "name": "_quantifier"
+        },
+        {
+          "type": "SYMBOL",
           "name": "cases"
+        }
+      ]
+    },
+    "_quantifier": {
+      "type": "CHOICE",
+      "members": [
+        {
+          "type": "STRING",
+          "value": "forall"
+        },
+        {
+          "type": "STRING",
+          "value": "∀"
         }
       ]
     },
@@ -1403,6 +1440,23 @@
           "name": "operator"
         },
         {
+          "type": "ALIAS",
+          "content": {
+            "type": "STRING",
+            "value": "->"
+          },
+          "named": true,
+          "value": "operator"
+        },
+        {
+          "type": "SYMBOL",
+          "name": "effect_arrow"
+        },
+        {
+          "type": "SYMBOL",
+          "name": "_quantifier"
+        },
+        {
           "type": "SYMBOL",
           "name": "phantom_member"
         },
@@ -1425,6 +1479,64 @@
         {
           "type": "SYMBOL",
           "name": "record_type"
+        }
+      ]
+    },
+    "effect_arrow": {
+      "type": "SEQ",
+      "members": [
+        {
+          "type": "ALIAS",
+          "content": {
+            "type": "STRING",
+            "value": "->"
+          },
+          "named": true,
+          "value": "operator"
+        },
+        {
+          "type": "IMMEDIATE_TOKEN",
+          "content": {
+            "type": "PREC",
+            "value": 1,
+            "content": {
+              "type": "STRING",
+              "value": "{"
+            }
+          }
+        },
+        {
+          "type": "REPEAT",
+          "content": {
+            "type": "CHOICE",
+            "members": [
+              {
+                "type": "SYMBOL",
+                "name": "_type_token"
+              },
+              {
+                "type": "STRING",
+                "value": "|"
+              },
+              {
+                "type": "STRING",
+                "value": ","
+              }
+            ]
+          }
+        },
+        {
+          "type": "CHOICE",
+          "members": [
+            {
+              "type": "STRING",
+              "value": "}"
+            },
+            {
+              "type": "SYMBOL",
+              "name": "_unclosed"
+            }
+          ]
         }
       ]
     },
@@ -2223,7 +2335,7 @@
         "members": [
           {
             "type": "PATTERN",
-            "value": "[!$%^&*+<>~\\\\/|=?#:.@∀→-]+"
+            "value": "[!$%^&*+<>~\\\\/|=?#:.@→-]+"
           },
           {
             "type": "STRING",
