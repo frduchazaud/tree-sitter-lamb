@@ -26,6 +26,46 @@ const end = ($, close) => choice(close, $._unclosed);
 const bracketed = ($, open, close, content) =>
   seq(open, repeat(content), end($, close));
 
+// A number: its digits and its decimals, one of which may be missing, `1.` or `.5`,
+// then its exponent. `leading` is the point of a number that starts with it.
+const numeral = ($, { digits, point, leading, decimals, exponent }) =>
+  seq(
+    choice(
+      seq(
+        digits,
+        optional(
+          seq(
+            alias(point, $.decimal_point),
+            optional(alias(token.immediate(decimals), $.decimals))
+          )
+        )
+      ),
+      seq(
+        alias(leading, $.decimal_point),
+        alias(token.immediate(decimals), $.decimals)
+      )
+    ),
+    optional(alias(token.immediate(prec(1, exponent)), $.exponent))
+  );
+
+// The same after a prefix. The exponent is a power of two, `p`, as `e` is a
+// hexadecimal digit.
+const basedNumeral = ($, prefix, point, digits, decimals) =>
+  seq(
+    alias(prefix, $.number_prefix),
+    numeral($, {
+      digits: token.immediate(digits),
+      point,
+      leading: point,
+      decimals,
+      exponent: /[pP][+-]?[0-9]+/,
+    })
+  );
+
+// What `.0` can be attached to; after a space it opens a number, `f .5`.
+const attachable = ($, ...terms) =>
+  seq(choice(...terms), repeat(alias($._position, $.field_access)));
+
 module.exports = grammar({
   name: 'lamb',
 
@@ -47,6 +87,10 @@ module.exports = grammar({
     $._deprecated_start,
     $._qualifier_dot,
     $._decimal_point,
+    $._hexadecimal_point,
+    $._leading_point,
+    $._position,
+    $.template_mark,
     $._line_content,
     $._block_content,
     $._line_template_content,
@@ -271,12 +315,16 @@ module.exports = grammar({
       choice(
         $._keyword,
         $._contextual_keyword,
-        $._recursive_name,
-        alias($._name, $.identifier),
+        attachable(
+          $,
+          $._recursive_name,
+          alias($._name, $.identifier),
+          $.qualified_name,
+          seq($.field_access, optional($.effect_suffix)),
+          $.parenthesized
+        ),
         $.wildcard,
-        $.qualified_name,
         alias($.type_identifier, $.constructor),
-        seq($.field_access, optional($.effect_suffix)),
         $.typed_hole,
         $.number,
         $.character,
@@ -284,7 +332,6 @@ module.exports = grammar({
         $.operator,
         '=',
         '|',
-        $.parenthesized,
         $.list,
         $.record
       ),
@@ -503,7 +550,8 @@ module.exports = grammar({
           end($, token.immediate('"""'))
         ),
         seq(
-          '$"',
+          $.template_mark,
+          token.immediate('"'),
           repeat(
             choice(
               alias($._line_template_content, $.string_content),
@@ -513,7 +561,8 @@ module.exports = grammar({
           end($, token.immediate('"'))
         ),
         seq(
-          '$"""',
+          $.template_mark,
+          token.immediate('"""'),
           repeat(
             choice(
               alias($._block_template_content, $.string_content),
@@ -543,20 +592,26 @@ module.exports = grammar({
     doc_comment: ($) => /---[^\n]*/,
 
     // The parts that tell how to read the digits are nodes. The scanner reads the
-    // decimal point, which a digit must follow: `1..5` holds an operator.
+    // points: `1..5` holds an operator, and `t.0` a position.
     number: ($) =>
       choice(
-        seq(alias(/0[xX]/, $.number_prefix), token.immediate(/[0-9a-fA-F_]+/)),
-        seq(alias(/0[bB]/, $.number_prefix), token.immediate(/[01_]+/)),
-        seq(alias(/0[oO]/, $.number_prefix), token.immediate(/[0-7_]+/)),
-        seq(
-          /[0-9][0-9_]*/,
-          optional(seq(alias($._decimal_point, $.decimal_point), $.decimals)),
-          optional(token.immediate(prec(1, /[eE][+-]?[0-9]+/)))
-        )
+        basedNumeral(
+          $,
+          /0[xX]/,
+          $._hexadecimal_point,
+          /[0-9a-fA-F_]+/,
+          /[0-9a-fA-F][0-9a-fA-F_]*/
+        ),
+        basedNumeral($, /0[bB]/, $._decimal_point, /[01_]+/, /[01][01_]*/),
+        basedNumeral($, /0[oO]/, $._decimal_point, /[0-7_]+/, /[0-7][0-7_]*/),
+        numeral($, {
+          digits: /[0-9][0-9_]*/,
+          point: $._decimal_point,
+          leading: $._leading_point,
+          decimals: /[0-9][0-9_]*/,
+          exponent: /[eE][+-]?[0-9]+/,
+        })
       ),
-
-    decimals: ($) => token.immediate(/[0-9][0-9_]*/),
 
     character: ($) =>
       choice(/'[^'\\\n]'/, seq("'", $.escape, token.immediate("'"))),

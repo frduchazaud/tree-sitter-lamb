@@ -1369,6 +1369,10 @@
           "named": true
         },
         {
+          "type": "exponent",
+          "named": true
+        },
+        {
           "type": "number_prefix",
           "named": true
         }
@@ -2209,6 +2213,10 @@
         {
           "type": "string_content",
           "named": true
+        },
+        {
+          "type": "template_mark",
+          "named": true
         }
       ]
     }
@@ -2480,14 +2488,6 @@
     "named": false
   },
   {
-    "type": "$\"",
-    "named": false
-  },
-  {
-    "type": "$\"\"\"",
-    "named": false
-  },
-  {
     "type": "'",
     "named": false
   },
@@ -2604,6 +2604,10 @@
     "named": false
   },
   {
+    "type": "exponent",
+    "named": true
+  },
+  {
     "type": "family",
     "named": false
   },
@@ -2680,16 +2684,20 @@
     "named": true
   },
   {
+    "type": "template_mark",
+    "named": true
+  },
+  {
     "type": "then",
     "named": false
   },
   {
     "type": "type",
-    "named": false
+    "named": true
   },
   {
     "type": "type",
-    "named": true
+    "named": false
   },
   {
     "type": "type_variable",

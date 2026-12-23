@@ -1,8 +1,8 @@
 /*
  * External scanner for Lamb. See grammar.js for how its tokens are used.
  *
- * All tokens but comments, string contents and the dots of qualified names and of
- * numbers are empty: the scanner reads ahead to the end of the line, then marks a position.
+ * All tokens but comments, string contents, the dots of qualified names and of
+ * numbers, the positions of tuples, and the `$` before a string are empty: the scanner reads ahead to the end of the line, then marks a position.
  *
  * Editors run it as WebAssembly, where few functions of the C library exist: keep
  * to `strlen`, `memcpy` and `memset`.
@@ -31,6 +31,10 @@ enum TokenType {
   DEPRECATED_START,
   QUALIFIER_DOT,
   DECIMAL_POINT,
+  HEXADECIMAL_POINT,
+  LEADING_POINT,
+  POSITION,
+  TEMPLATE_MARK,
   LINE_CONTENT,
   BLOCK_CONTENT,
   LINE_TEMPLATE_CONTENT,
@@ -77,8 +81,9 @@ typedef enum { NOT_A_HEAD, SIGNATURE_HEAD, DEFINITION_HEAD } Head;
 
 static bool is_lower(int32_t c) { return c >= 'a' && c <= 'z'; }
 static bool is_upper(int32_t c) { return c >= 'A' && c <= 'Z'; }
+static bool is_digit(int32_t c) { return c >= '0' && c <= '9'; }
 static bool is_word(int32_t c) {
-  return is_lower(c) || is_upper(c) || (c >= '0' && c <= '9') || c == '_';
+  return is_lower(c) || is_upper(c) || is_digit(c) || c == '_';
 }
 static bool is_space(int32_t c) {
   return c == ' ' || c == '\t' || c == '\r' || c == '\n' || c == '\f';
@@ -436,6 +441,19 @@ static bool emit(TSLexer *lexer, const bool *valid, enum TokenType token) {
   return valid[token];
 }
 
+/* Whether the `.` just read, after digits, is the point of a number: decimals, an
+ * exponent or nothing follow it, but neither a `.`, as in `1..5`, nor a name. */
+static bool ends_a_number_or_opens_decimals(TSLexer *lexer, bool is_hexadecimal) {
+  int32_t c = lexer->lookahead;
+  if (is_digit(c) || (is_hexadecimal && is_among(c, "abcdefABCDEF"))) return true;
+  if (is_among(c, "eEpP")) {
+    advance(lexer);
+    if (is_among(lexer->lookahead, "+-")) advance(lexer);
+    return is_digit(lexer->lookahead);
+  }
+  return c != '.' && !is_word(c);
+}
+
 static bool scan(Scanner *scanner, TSLexer *lexer, const bool *valid) {
   bool is_recovering = valid[ERROR_RECOVERY];
 
@@ -462,11 +480,22 @@ static bool scan(Scanner *scanner, TSLexer *lexer, const bool *valid) {
              lexer->lookahead == '[';
     }
 
-    if (valid[DECIMAL_POINT] && lexer->lookahead == '.') {
+    if ((valid[DECIMAL_POINT] || valid[HEXADECIMAL_POINT]) &&
+        lexer->lookahead == '.') {
       advance(lexer);
       lexer->mark_end(lexer);
-      lexer->result_symbol = DECIMAL_POINT;
-      return lexer->lookahead >= '0' && lexer->lookahead <= '9';
+      return ends_a_number_or_opens_decimals(lexer, valid[HEXADECIMAL_POINT]) &&
+             (emit(lexer, valid, DECIMAL_POINT) ||
+              emit(lexer, valid, HEXADECIMAL_POINT));
+    }
+
+    /* `.0` against a term; with a space before it, it opens a number, below. */
+    if (valid[POSITION] && lexer->lookahead == '.') {
+      advance(lexer);
+      if (!is_digit(lexer->lookahead)) return false;
+      while (is_digit(lexer->lookahead)) advance(lexer);
+      lexer->mark_end(lexer);
+      return emit(lexer, valid, POSITION);
     }
   }
 
@@ -529,6 +558,26 @@ static bool scan(Scanner *scanner, TSLexer *lexer, const bool *valid) {
       if (first == '-') return false;
       scan_block_comment(lexer);
       return true;
+    }
+    line.at[line.length++] = first;
+  }
+
+  /* The point of `.5`. */
+  if (first == '.' && valid[LEADING_POINT] && !is_closing) {
+    advance(lexer);
+    if (is_digit(lexer->lookahead)) {
+      lexer->mark_end(lexer);
+      return emit(lexer, valid, LEADING_POINT);
+    }
+    line.at[line.length++] = first;
+  }
+
+  /* The `$` of `$"`, which is no operator. */
+  if (first == '$' && valid[TEMPLATE_MARK] && !is_closing) {
+    advance(lexer);
+    if (lexer->lookahead == '"') {
+      lexer->mark_end(lexer);
+      return emit(lexer, valid, TEMPLATE_MARK);
     }
     line.at[line.length++] = first;
   }

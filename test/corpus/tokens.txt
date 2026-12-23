@@ -24,6 +24,8 @@ Numbers
 ==================
 
 expect [ 0, 1_000, 0x_1F, 0b1010, 0o777, 12.50, 1.5e-3, 2e9, 1..5, t.0 ]
+expect [ 0x1.8p3, 0x1e5, 0xF.f_f, 0x1p-3, 0b1.01p-2, 0o7.4P+3, t.0.1, 1.a ]
+expect [ 1., .5, 1.e3, .5e-3, 0x1., 0x.8p1, 1..5, (f .5).0, t .0, r.name.1 ]
 
 ---
 
@@ -43,12 +45,83 @@ expect [ 0, 1_000, 0x_1F, 0b1010, 0o777, 12.50, 1.5e-3, 2e9, 1..5, t.0 ]
         (decimals))
       (number
         (decimal_point)
-        (decimals))
-      (number)
+        (decimals)
+        (exponent))
+      (number
+        (exponent))
       (number)
       (operator)
       (number)
       (identifier)
+      (field_access)))
+  (expect
+    (list
+      (number
+        (number_prefix)
+        (decimal_point)
+        (decimals)
+        (exponent))
+      (number
+        (number_prefix))
+      (number
+        (number_prefix)
+        (decimal_point)
+        (decimals))
+      (number
+        (number_prefix)
+        (exponent))
+      (number
+        (number_prefix)
+        (decimal_point)
+        (decimals)
+        (exponent))
+      (number
+        (number_prefix)
+        (decimal_point)
+        (decimals)
+        (exponent))
+      (identifier)
+      (field_access)
+      (field_access)
+      (number)
+      (field_access)))
+  (expect
+    (list
+      (number
+        (decimal_point))
+      (number
+        (decimal_point)
+        (decimals))
+      (number
+        (decimal_point)
+        (exponent))
+      (number
+        (decimal_point)
+        (decimals)
+        (exponent))
+      (number
+        (number_prefix)
+        (decimal_point))
+      (number
+        (number_prefix)
+        (decimal_point)
+        (decimals)
+        (exponent))
+      (number)
+      (operator)
+      (number)
+      (parenthesized
+        (identifier)
+        (number
+          (decimal_point)
+          (decimals)))
+      (field_access)
+      (identifier)
+      (number
+        (decimal_point)
+        (decimals))
+      (identifier)
+      (field_access)
       (field_access))))
 
 ==================
@@ -173,6 +246,7 @@ z = $"""
     (definition
       (definition_name)
       (string
+        (template_mark)
         (string_content)
         (interpolation
           (identifier
@@ -189,6 +263,7 @@ z = $"""
     (definition
       (definition_name)
       (string
+        (template_mark)
         (string_content)
         (interpolation
           (identifier))
