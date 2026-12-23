@@ -393,6 +393,21 @@
     }
   },
   {
+    "type": "escape",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": false,
+      "required": false,
+      "types": [
+        {
+          "type": "code_point",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
     "type": "expect",
     "named": true,
     "fields": {},
@@ -474,6 +489,21 @@
         },
         {
           "type": "wildcard",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
+    "type": "exponent",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": false,
+      "required": true,
+      "types": [
+        {
+          "type": "exponent_mark",
           "named": true
         }
       ]
@@ -2536,6 +2566,10 @@
     "named": false
   },
   {
+    "type": "\\u",
+    "named": false
+  },
+  {
     "type": "]",
     "named": false
   },
@@ -2557,6 +2591,10 @@
   },
   {
     "type": "cases",
+    "named": true
+  },
+  {
+    "type": "code_point",
     "named": true
   },
   {
@@ -2596,15 +2634,11 @@
     "named": false
   },
   {
-    "type": "escape",
-    "named": true
-  },
-  {
     "type": "expect",
     "named": false
   },
   {
-    "type": "exponent",
+    "type": "exponent_mark",
     "named": true
   },
   {
@@ -2693,11 +2727,11 @@
   },
   {
     "type": "type",
-    "named": true
+    "named": false
   },
   {
     "type": "type",
-    "named": false
+    "named": true
   },
   {
     "type": "type_variable",

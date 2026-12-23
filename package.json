@@ -1,6 +1,6 @@
 {
   "name": "tree-sitter-lamb",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "description": "Tree-sitter grammar for the Lamb language",
   "main": "bindings/node",
   "types": "bindings/node",

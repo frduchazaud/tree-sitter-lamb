@@ -46,9 +46,11 @@ expect [ 1., .5, 1.e3, .5e-3, 0x1., 0x.8p1, 1..5, (f .5).0, t .0, r.name.1 ]
       (number
         (decimal_point)
         (decimals)
-        (exponent))
+        (exponent
+          (exponent_mark)))
       (number
-        (exponent))
+        (exponent
+          (exponent_mark)))
       (number)
       (operator)
       (number)
@@ -60,7 +62,8 @@ expect [ 1., .5, 1.e3, .5e-3, 0x1., 0x.8p1, 1..5, (f .5).0, t .0, r.name.1 ]
         (number_prefix)
         (decimal_point)
         (decimals)
-        (exponent))
+        (exponent
+          (exponent_mark)))
       (number
         (number_prefix))
       (number
@@ -69,17 +72,20 @@ expect [ 1., .5, 1.e3, .5e-3, 0x1., 0x.8p1, 1..5, (f .5).0, t .0, r.name.1 ]
         (decimals))
       (number
         (number_prefix)
-        (exponent))
+        (exponent
+          (exponent_mark)))
       (number
         (number_prefix)
         (decimal_point)
         (decimals)
-        (exponent))
+        (exponent
+          (exponent_mark)))
       (number
         (number_prefix)
         (decimal_point)
         (decimals)
-        (exponent))
+        (exponent
+          (exponent_mark)))
       (identifier)
       (field_access)
       (field_access)
@@ -94,11 +100,13 @@ expect [ 1., .5, 1.e3, .5e-3, 0x1., 0x.8p1, 1..5, (f .5).0, t .0, r.name.1 ]
         (decimals))
       (number
         (decimal_point)
-        (exponent))
+        (exponent
+          (exponent_mark)))
       (number
         (decimal_point)
         (decimals)
-        (exponent))
+        (exponent
+          (exponent_mark)))
       (number
         (number_prefix)
         (decimal_point))
@@ -106,7 +114,8 @@ expect [ 1., .5, 1.e3, .5e-3, 0x1., 0x.8p1, 1..5, (f .5).0, t .0, r.name.1 ]
         (number_prefix)
         (decimal_point)
         (decimals)
-        (exponent))
+        (exponent
+          (exponent_mark)))
       (number)
       (operator)
       (number)
@@ -189,7 +198,7 @@ expect a ?? b #_ f ?_ g ??_ h ? $$ i +. ?hole ?Type
 Characters and strings
 ==================
 
-expect '"' '\n' '\'' '\u{1F600}' x' 'a' "a -- b {x}\n\"" "" "{- no -}"
+expect '"' '\n' '\'' '\u{1F600}' x' 'a' "a -- b {x}\n\"" "" "{- no -}" "\u{41}b" "\u{4" "\u{5\n}" "\u{}" $"\u{6}{x}\u{y}"
 
 ---
 
@@ -201,7 +210,8 @@ expect '"' '\n' '\'' '\u{1F600}' x' 'a' "a -- b {x}\n\"" "" "{- no -}"
     (character
       (escape))
     (character
-      (escape))
+      (escape
+        (code_point)))
     (identifier)
     (character)
     (string
@@ -210,7 +220,29 @@ expect '"' '\n' '\'' '\u{1F600}' x' 'a' "a -- b {x}\n\"" "" "{- no -}"
       (escape))
     (string)
     (string
-      (string_content))))
+      (string_content))
+    (string
+      (escape
+        (code_point))
+      (string_content))
+    (string
+      (escape)
+      (string_content))
+    (string
+      (escape)
+      (string_content)
+      (escape)
+      (string_content))
+    (string
+      (escape))
+    (string
+      (template_mark)
+      (escape
+        (code_point))
+      (interpolation
+        (identifier))
+      (escape
+        (code_point)))))
 
 ==================
 Multi-line strings

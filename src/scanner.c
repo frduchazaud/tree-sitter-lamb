@@ -2,7 +2,8 @@
  * External scanner for Lamb. See grammar.js for how its tokens are used.
  *
  * All tokens but comments, string contents, the dots of qualified names and of
- * numbers, the positions of tuples, and the `$` before a string are empty: the scanner reads ahead to the end of the line, then marks a position.
+ * numbers, the positions of tuples, the `$` before a string and the `{` of a code
+ * point are empty: the scanner reads ahead to the end of the line, then marks a position.
  *
  * Editors run it as WebAssembly, where few functions of the C library exist: keep
  * to `strlen`, `memcpy` and `memset`.
@@ -34,7 +35,10 @@ enum TokenType {
   HEXADECIMAL_POINT,
   LEADING_POINT,
   POSITION,
+  DECIMAL_EXPONENT_MARK,
+  BINARY_EXPONENT_MARK,
   TEMPLATE_MARK,
+  CODE_POINT_START,
   LINE_CONTENT,
   BLOCK_CONTENT,
   LINE_TEMPLATE_CONTENT,
@@ -377,9 +381,8 @@ static bool is_inline_keyword(Scanner *scanner, const Line *line) {
 }
 
 /* The text of a string up to its end, an escape or an interpolation. */
-static bool scan_content(TSLexer *lexer, bool is_block, bool is_template) {
-  bool has_content = false;
-
+static bool scan_content(TSLexer *lexer, bool is_block, bool is_template,
+                         bool has_content) {
   for (;;) {
     lexer->mark_end(lexer);
     int32_t c = lexer->lookahead;
@@ -441,6 +444,12 @@ static bool emit(TSLexer *lexer, const bool *valid, enum TokenType token) {
   return valid[token];
 }
 
+/* Whether an exponent follows its letter, which has just been read. */
+static bool is_exponent(TSLexer *lexer) {
+  if (is_among(lexer->lookahead, "+-")) advance(lexer);
+  return is_digit(lexer->lookahead);
+}
+
 /* Whether the `.` just read, after digits, is the point of a number: decimals, an
  * exponent or nothing follow it, but neither a `.`, as in `1..5`, nor a name. */
 static bool ends_a_number_or_opens_decimals(TSLexer *lexer, bool is_hexadecimal) {
@@ -448,22 +457,44 @@ static bool ends_a_number_or_opens_decimals(TSLexer *lexer, bool is_hexadecimal)
   if (is_digit(c) || (is_hexadecimal && is_among(c, "abcdefABCDEF"))) return true;
   if (is_among(c, "eEpP")) {
     advance(lexer);
-    if (is_among(lexer->lookahead, "+-")) advance(lexer);
-    return is_digit(lexer->lookahead);
+    return is_exponent(lexer);
   }
   return c != '.' && !is_word(c);
+}
+
+/* Reads `{`, marks its end, and tells whether a `}` follows before a quote or an
+ * escape. */
+static bool is_closed_code_point(TSLexer *lexer) {
+  advance(lexer);
+  lexer->mark_end(lexer);
+  while (!lexer->eof(lexer) && !is_among(lexer->lookahead, "}\"'\\\n")) {
+    advance(lexer);
+  }
+  return lexer->lookahead == '}';
 }
 
 static bool scan(Scanner *scanner, TSLexer *lexer, const bool *valid) {
   bool is_recovering = valid[ERROR_RECOVERY];
 
   if (!is_recovering) {
+    /* The `{` of `\u{1F600}`, before the string goes on. */
+    bool has_content = false;
+    if (valid[CODE_POINT_START] && lexer->lookahead == '{') {
+      if (is_closed_code_point(lexer)) {
+        return emit(lexer, valid, CODE_POINT_START);
+      }
+      /* Left open, it is text, but it opens an interpolation after `$"`. */
+      if (!valid[LINE_CONTENT] && !valid[BLOCK_CONTENT]) return false;
+      has_content = true;
+    }
+
     for (int token = LINE_CONTENT; token <= BLOCK_TEMPLATE_CONTENT; token++) {
       if (valid[token]) {
         bool is_block =
             token == BLOCK_CONTENT || token == BLOCK_TEMPLATE_CONTENT;
         lexer->result_symbol = token;
-        if (scan_content(lexer, is_block, token >= LINE_TEMPLATE_CONTENT)) {
+        if (scan_content(lexer, is_block, token >= LINE_TEMPLATE_CONTENT,
+                         has_content)) {
           return true;
         }
         /* A string left open ends with its line, or with the file. */
@@ -487,6 +518,15 @@ static bool scan(Scanner *scanner, TSLexer *lexer, const bool *valid) {
       return ends_a_number_or_opens_decimals(lexer, valid[HEXADECIMAL_POINT]) &&
              (emit(lexer, valid, DECIMAL_POINT) ||
               emit(lexer, valid, HEXADECIMAL_POINT));
+    }
+
+    /* The letter of an exponent, against the digits. */
+    if ((valid[DECIMAL_EXPONENT_MARK] && is_among(lexer->lookahead, "eE")) ||
+        (valid[BINARY_EXPONENT_MARK] && is_among(lexer->lookahead, "pP"))) {
+      advance(lexer);
+      lexer->mark_end(lexer);
+      return is_exponent(lexer) && (emit(lexer, valid, DECIMAL_EXPONENT_MARK) ||
+                                    emit(lexer, valid, BINARY_EXPONENT_MARK));
     }
 
     /* `.0` against a term; with a space before it, it opens a number, below. */

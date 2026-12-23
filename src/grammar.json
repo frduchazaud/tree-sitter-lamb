@@ -2612,10 +2612,75 @@
       ]
     },
     "escape": {
+      "type": "CHOICE",
+      "members": [
+        {
+          "type": "IMMEDIATE_TOKEN",
+          "content": {
+            "type": "PATTERN",
+            "value": "\\\\[^u]"
+          }
+        },
+        {
+          "type": "SEQ",
+          "members": [
+            {
+              "type": "IMMEDIATE_TOKEN",
+              "content": {
+                "type": "STRING",
+                "value": "\\u"
+              }
+            },
+            {
+              "type": "CHOICE",
+              "members": [
+                {
+                  "type": "SEQ",
+                  "members": [
+                    {
+                      "type": "ALIAS",
+                      "content": {
+                        "type": "SYMBOL",
+                        "name": "_code_point_start"
+                      },
+                      "named": false,
+                      "value": "{"
+                    },
+                    {
+                      "type": "CHOICE",
+                      "members": [
+                        {
+                          "type": "SYMBOL",
+                          "name": "code_point"
+                        },
+                        {
+                          "type": "BLANK"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "IMMEDIATE_TOKEN",
+                      "content": {
+                        "type": "STRING",
+                        "value": "}"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "BLANK"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "code_point": {
       "type": "IMMEDIATE_TOKEN",
       "content": {
         "type": "PATTERN",
-        "value": "\\\\(u\\{[^}\\n]*\\}|.|\\n)"
+        "value": "[^}\"'\\\\\\n]+"
       }
     },
     "comment": {
@@ -2747,15 +2812,8 @@
                     {
                       "type": "ALIAS",
                       "content": {
-                        "type": "IMMEDIATE_TOKEN",
-                        "content": {
-                          "type": "PREC",
-                          "value": 1,
-                          "content": {
-                            "type": "PATTERN",
-                            "value": "[pP][+-]?[0-9]+"
-                          }
-                        }
+                        "type": "SYMBOL",
+                        "name": "_binary_exponent"
                       },
                       "named": true,
                       "value": "exponent"
@@ -2875,15 +2933,8 @@
                     {
                       "type": "ALIAS",
                       "content": {
-                        "type": "IMMEDIATE_TOKEN",
-                        "content": {
-                          "type": "PREC",
-                          "value": 1,
-                          "content": {
-                            "type": "PATTERN",
-                            "value": "[pP][+-]?[0-9]+"
-                          }
-                        }
+                        "type": "SYMBOL",
+                        "name": "_binary_exponent"
                       },
                       "named": true,
                       "value": "exponent"
@@ -3003,15 +3054,8 @@
                     {
                       "type": "ALIAS",
                       "content": {
-                        "type": "IMMEDIATE_TOKEN",
-                        "content": {
-                          "type": "PREC",
-                          "value": 1,
-                          "content": {
-                            "type": "PATTERN",
-                            "value": "[pP][+-]?[0-9]+"
-                          }
-                        }
+                        "type": "SYMBOL",
+                        "name": "_binary_exponent"
                       },
                       "named": true,
                       "value": "exponent"
@@ -3116,15 +3160,8 @@
                 {
                   "type": "ALIAS",
                   "content": {
-                    "type": "IMMEDIATE_TOKEN",
-                    "content": {
-                      "type": "PREC",
-                      "value": 1,
-                      "content": {
-                        "type": "PATTERN",
-                        "value": "[eE][+-]?[0-9]+"
-                      }
-                    }
+                    "type": "SYMBOL",
+                    "name": "_decimal_exponent"
                   },
                   "named": true,
                   "value": "exponent"
@@ -3135,6 +3172,48 @@
               ]
             }
           ]
+        }
+      ]
+    },
+    "_decimal_exponent": {
+      "type": "SEQ",
+      "members": [
+        {
+          "type": "ALIAS",
+          "content": {
+            "type": "SYMBOL",
+            "name": "_decimal_exponent_mark"
+          },
+          "named": true,
+          "value": "exponent_mark"
+        },
+        {
+          "type": "IMMEDIATE_TOKEN",
+          "content": {
+            "type": "PATTERN",
+            "value": "[+-]?[0-9]+"
+          }
+        }
+      ]
+    },
+    "_binary_exponent": {
+      "type": "SEQ",
+      "members": [
+        {
+          "type": "ALIAS",
+          "content": {
+            "type": "SYMBOL",
+            "name": "_binary_exponent_mark"
+          },
+          "named": true,
+          "value": "exponent_mark"
+        },
+        {
+          "type": "IMMEDIATE_TOKEN",
+          "content": {
+            "type": "PATTERN",
+            "value": "[+-]?[0-9]+"
+          }
         }
       ]
     },
@@ -3319,7 +3398,19 @@
     },
     {
       "type": "SYMBOL",
+      "name": "_decimal_exponent_mark"
+    },
+    {
+      "type": "SYMBOL",
+      "name": "_binary_exponent_mark"
+    },
+    {
+      "type": "SYMBOL",
       "name": "template_mark"
+    },
+    {
+      "type": "SYMBOL",
+      "name": "_code_point_start"
     },
     {
       "type": "SYMBOL",

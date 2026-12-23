@@ -45,7 +45,7 @@ const numeral = ($, { digits, point, leading, decimals, exponent }) =>
         alias(token.immediate(decimals), $.decimals)
       )
     ),
-    optional(alias(token.immediate(prec(1, exponent)), $.exponent))
+    optional(alias(exponent, $.exponent))
   );
 
 // The same after a prefix. The exponent is a power of two, `p`, as `e` is a
@@ -58,7 +58,7 @@ const basedNumeral = ($, prefix, point, digits, decimals) =>
       point,
       leading: point,
       decimals,
-      exponent: /[pP][+-]?[0-9]+/,
+      exponent: $._binary_exponent,
     })
   );
 
@@ -90,7 +90,10 @@ module.exports = grammar({
     $._hexadecimal_point,
     $._leading_point,
     $._position,
+    $._decimal_exponent_mark,
+    $._binary_exponent_mark,
     $.template_mark,
+    $._code_point_start,
     $._line_content,
     $._block_content,
     $._line_template_content,
@@ -583,7 +586,23 @@ module.exports = grammar({
     interpolation: ($) =>
       seq(token.immediate('{'), repeat(choice($._inner_token, ',')), end($, '}')),
 
-    escape: ($) => token.immediate(/\\(u\{[^}\n]*\}|.|\n)/),
+    // `\u{1F600}` has its parts; the scanner checks that its brace is closed.
+    escape: ($) =>
+      choice(
+        token.immediate(/\\[^u]/),
+        seq(
+          token.immediate('\\u'),
+          optional(
+            seq(
+              alias($._code_point_start, '{'),
+              optional($.code_point),
+              token.immediate('}')
+            )
+          )
+        )
+      ),
+
+    code_point: ($) => token.immediate(/[^}"'\\\n]+/),
 
     // --- Tokens --------------------------------------------------------------------
 
@@ -609,8 +628,20 @@ module.exports = grammar({
           point: $._decimal_point,
           leading: $._leading_point,
           decimals: /[0-9][0-9_]*/,
-          exponent: /[eE][+-]?[0-9]+/,
+          exponent: $._decimal_exponent,
         })
+      ),
+
+    // `e` for a power of ten, and `p` after a prefix for a power of two.
+    _decimal_exponent: ($) =>
+      seq(
+        alias($._decimal_exponent_mark, $.exponent_mark),
+        token.immediate(/[+-]?[0-9]+/)
+      ),
+    _binary_exponent: ($) =>
+      seq(
+        alias($._binary_exponent_mark, $.exponent_mark),
+        token.immediate(/[+-]?[0-9]+/)
       ),
 
     character: ($) =>
