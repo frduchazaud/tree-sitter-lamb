@@ -1,0 +1,84 @@
+==================
+Keywords
+==================
+
+f x =
+    when x is
+        A y as z -> if y then dbg y else crash!! "r"
+
+---
+
+(source_file
+  (value_declaration
+    (definition
+      (definition_name)
+      (identifier)
+      (identifier)
+      (constructor)
+      (identifier)
+      (identifier)
+      (operator)
+      (identifier)
+      (identifier)
+      (string
+        (string_content)))))
+
+==================
+Contextual words in place
+==================
+
+f x =
+    handle f x with
+        A -> 1
+law "l" ∀ x. x ==> x
+
+---
+
+(source_file
+  (value_declaration
+    (definition
+      (definition_name)
+      (identifier)
+      (keyword)
+      (identifier)
+      (identifier)
+      (keyword)
+      (constructor)
+      (operator)
+      (number)))
+  (other_item
+    (keyword)
+    (string
+      (string_content))
+    (operator)
+    (identifier)
+    (operator)
+    (identifier)
+    (operator)
+    (identifier)))
+
+==================
+Contextual words are names elsewhere
+==================
+
+f alias law app = with family derive handle platform
+law = 1
+
+---
+
+(source_file
+  (value_declaration
+    (definition
+      (definition_name)
+      (identifier)
+      (identifier)
+      (identifier)
+      (identifier)
+      (identifier)
+      (identifier)
+      (identifier)
+      (identifier)))
+  (value_declaration
+    (definition
+      (definition_name)
+      (number))))

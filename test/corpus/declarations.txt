@@ -1,0 +1,406 @@
+==================
+Signature and definition are one declaration
+==================
+
+add : Int -> Int
+--- doc
+add x =
+    y = x
+    y
+sub : Int
+mul x = x
+
+---
+
+(source_file
+  (value_declaration
+    (signature
+      (definition_name)
+      (type)
+      (operator)
+      (type))
+    (doc_comment)
+    (definition
+      (definition_name)
+      (identifier)
+      (nested_definition
+        (definition_name))
+      (identifier)
+      (identifier)))
+  (value_declaration
+    (signature
+      (definition_name)
+      (type))
+    (definition
+      (definition_name)
+      (identifier)
+      (identifier))))
+
+==================
+Operator definitions
+==================
+
+infixr 5 && "and"
+&& : Bool -> Bool
+&& = \cases\
+    x && y = x
+- : a -> a
+
+---
+
+(source_file
+  (fixity_declaration
+    (number)
+    (operator)
+    (string
+      (string_content)))
+  (value_declaration
+    (signature
+      (definition_name)
+      (type)
+      (operator)
+      (type))
+    (definition
+      (definition_name)
+      (cases)
+      (identifier)
+      (operator)
+      (identifier)
+      (identifier)))
+  (value_declaration
+    (signature
+      (definition_name)
+      (type_variable)
+      (operator)
+      (type_variable))))
+
+==================
+A comparison is not a definition
+==================
+
+x == y
+f { x = 1 }
+
+---
+
+(source_file
+  (other_item
+    (identifier)
+    (operator)
+    (identifier))
+  (other_item
+    (identifier)
+    (record
+      (field
+        (field_name))
+      (number))))
+
+==================
+Multi-line signature with a constraint
+==================
+
+f : List a ->
+    Res Err a | (Eq a)
+
+---
+
+(source_file
+  (value_declaration
+    (signature
+      (definition_name)
+      (type)
+      (type_variable)
+      (operator)
+      (type)
+      (type)
+      (type_variable)
+      (parenthesized_type
+        (type)
+        (type_variable)))))
+
+==================
+Sum type
+==================
+
+type T +a =
+    | One Int
+    | Two (List a)
+    derive (Eq, Ord)
+
+---
+
+(source_file
+  (type_declaration
+    (type)
+    (operator)
+    (type_variable)
+    (variant
+      (constructor)
+      (type))
+    (variant
+      (constructor)
+      (parenthesized_type
+        (type)
+        (type_variable))
+      (keyword)
+      (parenthesized_type
+        (type)
+        (type)))))
+
+==================
+Record type
+==================
+
+type P =
+    { x : Int,
+      y : List a
+    }
+
+---
+
+(source_file
+  (type_declaration
+    (type)
+    (variant
+      (record_type
+        (field_type
+          (field_name))
+        (type)
+        (field_type
+          (field_name))
+        (type)
+        (type_variable)))))
+
+==================
+Type alias with a deprecation
+==================
+
+type alias Never = []
+    deprecated
+        """
+        Write `[]`.
+        """
+        law Never ==> []
+
+---
+
+(source_file
+  (type_alias
+    (type)
+    (row_type)
+    (deprecation
+      (keyword)
+      (string
+        (string_content))
+      (keyword)
+      (constructor)
+      (operator)
+      (list))))
+
+==================
+Deprecated signature
+==================
+
+old : Int -> Int
+  deprecated "no"
+    law ∀ x. old x ==> new x
+
+---
+
+(source_file
+  (value_declaration
+    (signature
+      (definition_name)
+      (type)
+      (operator)
+      (type)
+      (deprecation
+        (keyword)
+        (string
+          (string_content))
+        (keyword)
+        (operator)
+        (identifier)
+        (operator)
+        (identifier)
+        (identifier)
+        (operator)
+        (identifier)
+        (identifier)))))
+
+==================
+Rows and phantom members
+==================
+
+f : T.[ A Int | B ] -> [ ..r | C ] -> File **.Open -> *F*.Open
+
+---
+
+(source_file
+  (value_declaration
+    (signature
+      (definition_name)
+      (qualified_type
+        (type)
+        (row_type
+          (constructor)
+          (type)
+          (constructor)))
+      (operator)
+      (row_type
+        (operator)
+        (type_variable)
+        (constructor))
+      (operator)
+      (type)
+      (phantom_member
+        (constructor))
+      (operator)
+      (type)
+      (phantom_member
+        (constructor)))))
+
+==================
+Phantom family
+==================
+
+phantom family *F* = Open | Closed
+type File *F* =
+    { handle : Int }
+
+---
+
+(source_file
+  (phantom_declaration
+    (keyword)
+    (type)
+    (variant
+      (constructor))
+    (variant
+      (constructor)))
+  (type_declaration
+    (type)
+    (type)
+    (variant
+      (record_type
+        (field_type
+          (field_name))
+        (type)))))
+
+==================
+Interface
+==================
+
+interface M a | (S a) =
+    empty : a
+    ++ : a ->
+        a
+    twice x = x ++ x
+    law "L" ∀ x. x ++ empty ==> Ok x
+after = 1
+
+---
+
+(source_file
+  (interface_declaration
+    (type)
+    (type_variable)
+    (parenthesized_type
+      (type)
+      (type_variable))
+    (nested_signature
+      (definition_name)
+      (type_variable))
+    (nested_signature
+      (definition_name)
+      (type_variable)
+      (operator)
+      (type_variable))
+    (nested_definition
+      (definition_name))
+    (identifier)
+    (identifier)
+    (operator)
+    (identifier)
+    (keyword)
+    (string
+      (string_content))
+    (operator)
+    (identifier)
+    (operator)
+    (identifier)
+    (operator)
+    (identifier)
+    (operator)
+    (constructor)
+    (identifier))
+  (value_declaration
+    (definition
+      (definition_name)
+      (number))))
+
+==================
+Instances
+==================
+
+instance Eq Int
+instance Functor (Res err) =
+    map f r = r
+
+---
+
+(source_file
+  (instance_declaration
+    (instance_head
+      (type)
+      (type)))
+  (instance_declaration
+    (instance_head
+      (type)
+      (parenthesized_type
+        (type)
+        (type_variable)))
+    (nested_definition
+      (definition_name))
+    (identifier)
+    (identifier)
+    (identifier)))
+
+==================
+Headers
+==================
+
+app [main!] { pf: platform "Console" }
+platform _ { File, Mode.., open! }
+module Net [Conn.., connect]
+use Str len
+
+---
+
+(source_file
+  (header
+    (keyword)
+    (list
+      (identifier))
+    (record
+      (identifier)
+      (keyword)
+      (string
+        (string_content))))
+  (header
+    (keyword)
+    (wildcard)
+    (record
+      (type)
+      (type)
+      (operator)
+      (identifier)))
+  (header
+    (type)
+    (list
+      (type)
+      (operator)
+      (identifier)))
+  (header
+    (type)
+    (identifier)))

@@ -1,0 +1,209 @@
+==================
+Comments
+==================
+
+-- a line comment
+--- a doc comment
+{- a {- nested -} one -}
+{--}
+{--- a doc block -}
+{-| another -}
+
+---
+
+(source_file
+  (comment)
+  (doc_comment)
+  (block_comment)
+  (block_comment)
+  (block_doc_comment)
+  (block_doc_comment))
+
+==================
+Numbers
+==================
+
+expect [ 0, 1_000, 0x1F, 0b1010, 0o777, 12.50, 1.5e-3 ]
+
+---
+
+(source_file
+  (expect
+    (list
+      (number)
+      (number)
+      (number)
+      (number)
+      (number)
+      (number)
+      (number))))
+
+==================
+Names, tags and fields
+==================
+
+expect x' camelCase _ _b Type read! t.0.1 r.name .len Str.len Email.Tag A.B.c
+
+---
+
+(source_file
+  (expect
+    (identifier)
+    (identifier)
+    (wildcard)
+    (wildcard)
+    (constructor)
+    (identifier)
+    (identifier)
+    (field_access)
+    (field_access)
+    (identifier)
+    (field_access)
+    (field_access)
+    (qualified_name
+      (type)
+      (identifier))
+    (qualified_name
+      (type)
+      (constructor))
+    (qualified_name
+      (type)
+      (qualified_name
+        (type)
+        (identifier)))))
+
+==================
+Operators and holes
+==================
+
+expect a ?? b #_ f ?_ g ??_ h ? $$ i +. ?hole ?Type
+
+---
+
+(source_file
+  (expect
+    (identifier)
+    (operator)
+    (identifier)
+    (operator)
+    (identifier)
+    (operator)
+    (identifier)
+    (operator)
+    (identifier)
+    (operator)
+    (operator)
+    (identifier)
+    (operator)
+    (typed_hole)
+    (typed_hole)))
+
+==================
+Characters and strings
+==================
+
+expect '"' '\n' '\u{1F600}' "a -- b {x}\n\"" "" "{- no -}"
+
+---
+
+(source_file
+  (expect
+    (character)
+    (character)
+    (character)
+    (string
+      (string_content)
+      (escape)
+      (escape))
+    (string)
+    (string
+      (string_content))))
+
+==================
+Multi-line strings
+==================
+
+x =
+    """
+    a "quoted" {word}
+    """
+
+---
+
+(source_file
+  (value_declaration
+    (definition
+      (definition_name)
+      (string
+        (string_content)))))
+
+==================
+Interpolation
+==================
+
+x = $"v={get! {} # Email.toStr}$$ $1" y
+z = $"""
+  {a}
+  """
+
+---
+
+(source_file
+  (value_declaration
+    (definition
+      (definition_name)
+      (string
+        (string_content)
+        (interpolation
+          (identifier)
+          (record)
+          (operator)
+          (qualified_name
+            (type)
+            (identifier)))
+        (escape)
+        (string_content))
+      (identifier)))
+  (value_declaration
+    (definition
+      (definition_name)
+      (string
+        (string_content)
+        (interpolation
+          (identifier))
+        (string_content)))))
+
+==================
+Brackets
+==================
+
+expect ((Err 1 : Res Str Int), Ok 2) [ x, ..more ] { ..base, x = 1, y : Int }
+
+---
+
+(source_file
+  (expect
+    (parenthesized
+      (parenthesized
+        (constructor)
+        (number)
+        (annotation
+          (type)
+          (type)
+          (type)))
+      (constructor)
+      (number))
+    (list
+      (identifier)
+      (operator)
+      (identifier))
+    (record
+      (operator)
+      (identifier)
+      (field
+        (field_name))
+      (number)
+      (field
+        (field_name)
+        (annotation
+          (type))))))

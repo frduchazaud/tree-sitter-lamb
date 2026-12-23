@@ -1,0 +1,47 @@
+==================
+A bracket left open does not hide the rest
+==================
+
+x = (1
+y : Int
+y = 2
+
+---
+
+(source_file
+  (value_declaration
+    (definition
+      (definition_name)
+      (parenthesized
+        (number))))
+  (value_declaration
+    (signature
+      (definition_name)
+      (type))
+    (definition
+      (definition_name)
+      (number))))
+
+==================
+A string left open does not hide the rest
+==================
+
+x = "open
+y : Int
+y = 2
+
+---
+
+(source_file
+  (value_declaration
+    (definition
+      (definition_name)
+      (string
+        (string_content))))
+  (value_declaration
+    (signature
+      (definition_name)
+      (type))
+    (definition
+      (definition_name)
+      (number))))

@@ -1,59 +1,465 @@
 /*
  * Tree-sitter grammar for the Lamb language.
  *
- * This is a tokenizing grammar: it recognises the lexical classes of Lamb
- * (comments, numbers, identifiers, operators, punctuation) without modelling
- * the full indentation-based scope structure. That is enough to drive syntax
- * highlighting and bracket matching in Zed. Structure features (outline,
- * auto-indent) can be layered on later by extending this grammar.
+ * It covers the language of the specifications (doc/lambSamples in the Lamb
+ * repository), which is wider than what lib/Lexer.mll accepts today.
  *
- * Token classes follow lib/Lexer.mll:
- *   - "--" line comment, "---" doc comment
- *   - 0x/0b/0o/0X/0B/0O and decimal integer literals, with optional "_"
- *   - lowercase-start identifiers (values), uppercase-start type identifiers
- *   - operators: = : - and ! $ % ^ & * + < > ~ \ / |
- *   - punctuation: ( ) [ ] { } , :  (hidden rule: literal tokens)
+ * A file is a sequence of top-level items, one for each line that starts in
+ * column 0. Inside an item, brackets, strings and signatures are modelled; the
+ * rest is a flat sequence of tokens. Scopes and expressions are left out on
+ * purpose, because their syntax still moves.
+ *
+ * src/scanner.c decides what needs a look at the line: where items start, which
+ * names are defined, and which words are keywords in one position only. It does
+ * so with empty tokens (the `_..._start` externals) placed before the name.
  */
+
+/** Every symbol an operator is made of. `$"` is longer, so it stays a string. */
+const OPERATOR = /[!$%^&*+<>~\\/|=?#:.@∀→-]+/;
+
+/** The end of a bracket or a string, or where it should have ended. */
+const end = ($, close) => choice(close, $._unclosed);
+
+const bracketed = ($, open, close, content) =>
+  seq(open, repeat(content), end($, close));
 
 module.exports = grammar({
   name: 'lamb',
 
-  extras: ($) => [/\s/],
+  externals: ($) => [
+    $.block_comment,
+    $.block_doc_comment,
+    $._item_start,
+    $._signature_start,
+    $._definition_start,
+    $._header_start,
+    $._phantom_start,
+    $._nested_signature_start,
+    $._nested_signature_end,
+    $._nested_definition_start,
+    $._keyword_start,
+    $._deprecated_start,
+    $._qualifier_dot,
+    $._line_content,
+    $._block_content,
+    $._line_template_content,
+    $._block_template_content,
+    $._unclosed,
+    // Never used in a rule: valid only while the parser recovers from an error.
+    $._error_recovery,
+  ],
+
+  extras: ($) => [
+    /\s/,
+    $.comment,
+    $.doc_comment,
+    $.block_comment,
+    $.block_doc_comment,
+  ],
+
+  word: ($) => $.identifier,
 
   rules: {
-    // A source file is a flat sequence of tokens. Indentation is significant
-    // in Lamb, but for highlighting we treat it as plain whitespace.
-    source_file: ($) => repeat($._token),
+    // The leading tokens are those of a snippet that starts indented.
+    source_file: ($) => seq(repeat($._token), repeat($._item)),
+
+    _item: ($) =>
+      choice(
+        $.value_declaration,
+        $.type_declaration,
+        $.type_alias,
+        $.phantom_declaration,
+        $.interface_declaration,
+        $.instance_declaration,
+        $.fixity_declaration,
+        $.header,
+        $.expect,
+        $.other_item
+      ),
+
+    // --- Items ---------------------------------------------------------------
+
+    // A signature and the definition right after it are one declaration.
+    value_declaration: ($) =>
+      prec.right(choice(seq($.signature, optional($.definition)), $.definition)),
+
+    signature: ($) =>
+      seq(
+        $._signature_start,
+        field('name', $._definition_name),
+        ':',
+        repeat(choice($._type_token, '|')),
+        optional($.deprecation)
+      ),
+
+    definition: ($) =>
+      prec.right(
+        seq(
+          $._definition_start,
+          field('name', $._definition_name),
+          repeat($._token)
+        )
+      ),
+
+    type_declaration: ($) =>
+      seq(
+        $._item_start,
+        'type',
+        field('name', $._type_name),
+        repeat(choice($._type_token, '|')),
+        optional(seq('=', optional('|'), $.variant, repeat(seq('|', $.variant)))),
+        optional($.deprecation)
+      ),
+
+    variant: ($) => $._row_element,
+
+    type_alias: ($) =>
+      seq(
+        $._item_start,
+        'type',
+        'alias',
+        field('name', $._type_name),
+        repeat(choice($._type_token, '|')),
+        optional(seq('=', repeat(choice($._type_token, '|')))),
+        optional($.deprecation)
+      ),
+
+    phantom_declaration: ($) =>
+      seq(
+        $._phantom_start,
+        alias($.identifier, $.keyword),
+        'family',
+        optional('*'),
+        field('name', $._type_name),
+        optional('*'),
+        '=',
+        optional('|'),
+        $.variant,
+        repeat(seq('|', $.variant))
+      ),
+
+    interface_declaration: ($) =>
+      prec.right(
+        seq(
+          $._item_start,
+          'interface',
+          field('name', $._type_name),
+          repeat(choice($._type_token, '|')),
+          optional(seq('=', repeat($._token)))
+        )
+      ),
+
+    instance_declaration: ($) =>
+      prec.right(
+        seq(
+          $._item_start,
+          'instance',
+          field('head', $.instance_head),
+          optional(seq('=', repeat($._token)))
+        )
+      ),
+
+    instance_head: ($) => repeat1(choice($._type_token, '|')),
+
+    fixity_declaration: ($) =>
+      seq(
+        $._item_start,
+        choice('infix', 'infixl', 'infixr', 'postfix'),
+        $.number,
+        field('operator', choice($.operator, '|', ':', '=')),
+        optional($.string)
+      ),
+
+    header: ($) =>
+      choice(
+        seq(
+          $._header_start,
+          alias($.identifier, $.keyword),
+          repeat($._header_token)
+        ),
+        seq($._item_start, choice('module', 'use', 'use!'), repeat($._header_token))
+      ),
+
+    expect: ($) => prec(1, seq($._item_start, 'expect', repeat($._token))),
+
+    other_item: ($) => prec(-1, seq($._item_start, repeat1($._token))),
+
+    deprecation: ($) =>
+      seq(
+        $._deprecated_start,
+        alias($.identifier, $.keyword),
+        repeat($._token)
+      ),
+
+    _definition_name: ($) =>
+      choice(
+        alias($.identifier, $.definition_name),
+        alias($.operator, $.definition_name)
+      ),
+
+    _type_name: ($) => alias($.type_identifier, $.type),
+
+    // --- Expressions and patterns: a flat sequence of tokens -------------------
 
     _token: ($) =>
       choice(
-        $.doc_comment,
-        $.comment,
-        $.number,
-        $.identifier,
-        $.type_identifier,
-        $.operator,
-        $._punctuation
+        $._inner_token,
+        ':',
+        ',',
+        ';',
+        $.nested_signature,
+        $.nested_definition
       ),
 
-    comment: ($) => choice(/--[^\n-][^\n]*/, /--/),
+    // Lasts until a line indented no deeper than the name.
+    nested_signature: ($) =>
+      seq(
+        $._nested_signature_start,
+        field('name', $._definition_name),
+        ':',
+        repeat(choice($._type_token, '|', $.string)),
+        $._nested_signature_end
+      ),
+
+    // The name alone: parameters and body are tokens of the enclosing item.
+    nested_definition: ($) =>
+      seq($._nested_definition_start, field('name', $._definition_name)),
+
+    _inner_token: ($) =>
+      choice(
+        $._keyword,
+        $._contextual_keyword,
+        $.identifier,
+        $.wildcard,
+        $.qualified_name,
+        alias($.type_identifier, $.constructor),
+        $.field_access,
+        $.typed_hole,
+        $.number,
+        $.character,
+        $.string,
+        $.operator,
+        '=',
+        '|',
+        $.parenthesized,
+        $.list,
+        $.record
+      ),
+
+    _keyword: ($) =>
+      choice(
+        'if',
+        'then',
+        'else',
+        'when',
+        'is',
+        'as',
+        'expect',
+        'dbg',
+        'crash!!',
+        $.cases
+      ),
+
+    _contextual_keyword: ($) =>
+      seq($._keyword_start, alias($.identifier, $.keyword)),
+
+    cases: ($) => /\\cases\\?/,
+
+    qualified_name: ($) =>
+      seq(
+        field('qualifier', alias($.type_identifier, $.type)),
+        alias($._qualifier_dot, '.'),
+        choice(
+          $.identifier,
+          alias($.type_identifier, $.constructor),
+          $.qualified_name,
+          $.row_type
+        )
+      ),
+
+    parenthesized: ($) =>
+      bracketed($, '(', ')', choice($._inner_token, ',', ';', $.annotation)),
+
+    list: ($) =>
+      bracketed($, '[', ']', choice($._inner_token, ',', ';', $.annotation)),
+
+    record: ($) =>
+      bracketed(
+        $,
+        '{',
+        '}',
+        choice($._inner_token, ',', ';', $.annotation, $.field)
+      ),
+
+    field: ($) =>
+      prec(
+        1,
+        seq(
+          field('name', alias($.identifier, $.field_name)),
+          choice('=', $.annotation)
+        )
+      ),
+
+    // To the end of the bracket, or to the next comma.
+    annotation: ($) => prec.right(seq(':', repeat($._type_token))),
+
+    // --- Types -----------------------------------------------------------------
+
+    _type_token: ($) =>
+      choice(
+        alias($.type_identifier, $.type),
+        $.qualified_type,
+        alias($.identifier, $.type_variable),
+        $.wildcard,
+        $.typed_hole,
+        $.operator,
+        $.phantom_member,
+        $._contextual_keyword,
+        '*',
+        $.parenthesized_type,
+        $.row_type,
+        $.record_type
+      ),
+
+    qualified_type: ($) =>
+      seq(
+        field('qualifier', alias($.type_identifier, $.type)),
+        alias($._qualifier_dot, '.'),
+        choice(alias($.type_identifier, $.type), $.qualified_type, $.row_type)
+      ),
+
+    // `**.Open`, or the end of `*FileState*.Open`.
+    phantom_member: ($) =>
+      seq(choice('**.', '*.'), alias($.type_identifier, $.constructor)),
+
+    parenthesized_type: ($) =>
+      bracketed($, '(', ')', choice($._type_token, '|', ',')),
+
+    // `[ A Int | B ]`, `[ ..a | ..b ]`: a row of tags.
+    row_type: ($) =>
+      seq(
+        '[',
+        optional($._row_element),
+        repeat(seq(choice('|', ','), optional($._row_element))),
+        end($, ']')
+      ),
+
+    _row_element: ($) =>
+      prec.right(
+        choice(
+          seq($._row_tag, repeat($._type_token)),
+          repeat1($._type_token)
+        )
+      ),
+
+    _row_tag: ($) => prec(1, alias($.type_identifier, $.constructor)),
+
+    record_type: ($) =>
+      bracketed($, '{', '}', choice($._type_token, '|', ',', $.field_type)),
+
+    field_type: ($) =>
+      prec(1, seq(field('name', alias($.identifier, $.field_name)), ':')),
+
+    // --- Headers: `module`, `use`, `app`, `platform` -----------------------------
+
+    _header_token: ($) =>
+      choice(
+        alias($.type_identifier, $.type),
+        $.identifier,
+        $.wildcard,
+        $.operator,
+        $.string,
+        $._contextual_keyword,
+        ',',
+        ':',
+        alias($.header_list, $.list),
+        alias($.header_record, $.record),
+        alias($.header_group, $.parenthesized)
+      ),
+
+    header_list: ($) => bracketed($, '[', ']', $._header_token),
+    header_record: ($) => bracketed($, '{', '}', $._header_token),
+    header_group: ($) => bracketed($, '(', ')', $._header_token),
+
+    // --- Strings -----------------------------------------------------------------
+
+    string: ($) =>
+      choice(
+        seq(
+          '"',
+          repeat(choice(alias($._line_content, $.string_content), $.escape)),
+          end($, token.immediate('"'))
+        ),
+        seq(
+          '"""',
+          repeat(choice(alias($._block_content, $.string_content), $.escape)),
+          end($, token.immediate('"""'))
+        ),
+        seq(
+          '$"',
+          repeat(
+            choice(
+              alias($._line_template_content, $.string_content),
+              $._template_part
+            )
+          ),
+          end($, token.immediate('"'))
+        ),
+        seq(
+          '$"""',
+          repeat(
+            choice(
+              alias($._block_template_content, $.string_content),
+              $._template_part
+            )
+          ),
+          end($, token.immediate('"""'))
+        )
+      ),
+
+    _template_part: ($) =>
+      choice(
+        $.escape,
+        alias(token.immediate('$$'), $.escape),
+        $.interpolation
+      ),
+
+    interpolation: ($) =>
+      seq(token.immediate('{'), repeat(choice($._inner_token, ',')), end($, '}')),
+
+    escape: ($) => token.immediate(/\\(u\{[^}\n]*\}|.|\n)/),
+
+    // --- Tokens --------------------------------------------------------------------
+
+    comment: ($) => token(choice(/--[^\n-][^\n]*/, /--/)),
 
     doc_comment: ($) => /---[^\n]*/,
 
     number: ($) =>
-      choice(
-        /0[xX][0-9a-fA-F_]+/,
-        /0[bB][01_]+/,
-        /0[oO][0-7_]+/,
-        /[0-9][0-9_]*/
+      token(
+        choice(
+          /0[xX][0-9a-fA-F_]+/,
+          /0[bB][01_]+/,
+          /0[oO][0-7_]+/,
+          /[0-9][0-9_]*(\.[0-9][0-9_]*)?([eE][+-]?[0-9]+)?/
+        )
       ),
 
-    identifier: ($) => /[a-z][a-zA-Z0-9_]*/,
+    character: ($) => /'(\\u\{[^}\n]*\}|\\[^\n]|[^'\\\n])'/,
 
-    type_identifier: ($) => /[A-Z][a-zA-Z0-9_]*/,
+    // `x'` is a name, and so is an effect, `read!`.
+    identifier: ($) => /[a-z][a-zA-Z0-9_]*'*!*/,
 
-    operator: ($) => /[!$%^&*+<>~\\/|=-]+/,
+    type_identifier: ($) => /[A-Z][a-zA-Z0-9_]*'*/,
 
-    _punctuation: ($) => choice("(", ")", "[", "]", "{", "}", ",", ":"),
+    wildcard: ($) => /_[a-zA-Z0-9_]*/,
+
+    // `.name`, or `.0` in a tuple.
+    field_access: ($) => /\.([a-z][a-zA-Z0-9_]*|[0-9]+)/,
+
+    typed_hole: ($) => /\?[a-zA-Z][a-zA-Z0-9_]*/,
+
+    // `_` ends an operator only in `#_`, `?_` and `??_`.
+    operator: ($) => token(choice(OPERATOR, '#_', '?_', '??_')),
   },
 });
