@@ -1,7 +1,7 @@
 /*
  * External scanner for Lamb. See grammar.js for how its tokens are used.
  *
- * All tokens but comments, string contents, the dots of qualified names and of
+ * All tokens but the parts of comments, string contents, the dots of qualified names and of
  * numbers, the positions of tuples, the `$` before a string and the `{` of a code
  * point are empty: the scanner reads ahead to the end of the line, then marks a position.
  *
@@ -15,8 +15,35 @@
 #include <string.h>
 
 enum TokenType {
-  BLOCK_COMMENT,
-  BLOCK_DOC_COMMENT,
+  COMMENT_START,
+  DOC_COMMENT_START,
+  BLOCK_COMMENT_START,
+  BLOCK_DOC_COMMENT_START,
+  COMMENT_TEXT,
+  CODE_SPAN,
+  DIRECTIVE,
+  LINE_COMMENT_END,
+  BLOCK_COMMENT_END,
+  /* The next eight are in the order of `DocMark`. */
+  DOC_TEXT,
+  DOC_EMPHASIS,
+  DOC_STRONG,
+  DOC_STRONG_EMPHASIS,
+  DOC_UNDERLINE,
+  DOC_UNDERLINE_EMPHASIS,
+  DOC_TITLE,
+  DOC_TITLE_EMPHASIS,
+  DOC_MARK,
+  DOC_MARGIN,
+  LIST_MARKER,
+  LINK_TEXT,
+  CODE_TEXT,
+  ESCAPE,
+  FENCE_START,
+  CODE_LINE,
+  FOREIGN_CODE,
+  FENCE_END,
+  DOC_COMMENT_END,
   ITEM_START,
   SIGNATURE_START,
   DEFINITION_START,
@@ -62,6 +89,8 @@ typedef struct {
   uint16_t indent;
 } Definition;
 
+#include "doc_comment.h"
+
 typedef struct {
   /* The enclosing definitions, outermost first. */
   Definition definitions[MAX_DEFINITIONS];
@@ -73,6 +102,11 @@ typedef struct {
   uint16_t signature_indent;
   /* Whether `handle` was read and its `with` was not. */
   bool in_handle;
+  /* How many block comments enclose the part being read. */
+  uint16_t comment_depth;
+  /* Whether that part is against a code span or a directive: an `@` there is text. */
+  bool is_after_name;
+  DocComment doc;
 } Scanner;
 
 /* The rest of a line, ended by 0. Characters beyond ASCII are kept as they are. */
@@ -405,38 +439,134 @@ static bool scan_content(TSLexer *lexer, bool is_block, bool is_template,
   }
 }
 
-/* A block comment whose `{` is read. They nest. */
-static void scan_block_comment(TSLexer *lexer) {
-  unsigned depth = 1;
+/* Opens the comment whose `{` or first `-` is read. */
+static void open_comment(Scanner *scanner, TSLexer *lexer, bool is_block) {
+  uint32_t column = is_block ? lexer->get_column(lexer) - 1 : 0;
   advance(lexer);
-  lexer->result_symbol = BLOCK_COMMENT;
-
-  if (lexer->lookahead == '|') {
-    lexer->result_symbol = BLOCK_DOC_COMMENT;
-  } else if (lexer->lookahead == '-') {
-    advance(lexer);
-    if (lexer->lookahead == '-') {
-      lexer->result_symbol = BLOCK_DOC_COMMENT;
-    } else if (lexer->lookahead == '}') {
-      advance(lexer);
-      depth = 0;
-    }
-  }
-
-  while (depth > 0 && !lexer->eof(lexer)) {
-    int32_t c = lexer->lookahead;
-    advance(lexer);
-
-    if (c == '{' && lexer->lookahead == '-') {
-      advance(lexer);
-      depth++;
-    } else if (c == '-' && lexer->lookahead == '}') {
-      advance(lexer);
-      depth--;
-    }
-  }
-
   lexer->mark_end(lexer);
+  scanner->comment_depth = is_block;
+  scanner->is_after_name = false;
+  lexer->result_symbol = is_block ? BLOCK_COMMENT_START : COMMENT_START;
+
+  if (is_block && lexer->lookahead == '-') {
+    /* `{---` opens a doc comment, `{---}` is an empty one, and `{--}` is no doc. */
+    advance(lexer);
+    if (lexer->lookahead != '-') return;
+    lexer->mark_end(lexer);
+    advance(lexer);
+    if (lexer->lookahead != '}') lexer->mark_end(lexer);
+  } else if (lexer->lookahead == (is_block ? '|' : '-')) {
+    advance(lexer);
+    lexer->mark_end(lexer);
+  } else {
+    return;
+  }
+
+  lexer->result_symbol = is_block ? BLOCK_DOC_COMMENT_START : DOC_COMMENT_START;
+  open_doc(&scanner->doc, is_block, column);
+}
+
+/* Reads a character of a block comment, or the two of a `{-` or `-}`, and gives the
+ * depth that follows. The `}` that would close the comment is left. */
+static uint16_t read_nested(TSLexer *lexer, uint16_t depth) {
+  int32_t c = lexer->lookahead;
+  advance(lexer);
+  if (c == '{' && lexer->lookahead == '-') {
+    advance(lexer);
+    return depth + 1;
+  }
+  if (c == '-' && lexer->lookahead == '}') {
+    if (depth > 1) advance(lexer);
+    return depth - 1;
+  }
+  return depth;
+}
+
+/* Code between as many backquotes on each side, on one line; else the first ones alone,
+ * as text. */
+static void scan_code_span(Scanner *scanner, TSLexer *lexer, bool is_block) {
+  unsigned opening = 0;
+  uint16_t depth = scanner->comment_depth;
+  for (; lexer->lookahead == '`'; opening++) advance(lexer);
+  lexer->mark_end(lexer);
+  lexer->result_symbol = COMMENT_TEXT;
+  scanner->is_after_name = true;
+
+  while (!lexer->eof(lexer) && lexer->lookahead != '\n') {
+    if (lexer->lookahead == '`') {
+      unsigned closing = 0;
+      for (; lexer->lookahead == '`'; closing++) advance(lexer);
+      if (closing == opening) {
+        lexer->mark_end(lexer);
+        lexer->result_symbol = CODE_SPAN;
+        scanner->comment_depth = depth;
+        return;
+      }
+    } else if (is_block) {
+      depth = read_nested(lexer, depth);
+      if (depth == 0) return;
+    } else {
+      advance(lexer);
+    }
+  }
+}
+
+/* The next part of a comment: text, up to a code span or a directive; one of these; or
+ * the end. */
+static void scan_comment(Scanner *scanner, TSLexer *lexer, bool is_block) {
+  int32_t last = scanner->is_after_name ? 'a' : ' ';
+  bool has_text = false;
+  scanner->is_after_name = false;
+  lexer->result_symbol = COMMENT_TEXT;
+
+  for (;;) {
+    lexer->mark_end(lexer);
+    int32_t c = lexer->lookahead;
+
+    if (lexer->eof(lexer) || (!is_block && c == '\n')) {
+      if (!has_text) {
+        lexer->result_symbol = is_block ? BLOCK_COMMENT_END : LINE_COMMENT_END;
+      }
+      return;
+    }
+
+    if (c == '`') {
+      if (!has_text) scan_code_span(scanner, lexer, is_block);
+      return;
+    }
+
+    if (c == '@' && !is_word(last) && last != '`') {
+      advance(lexer);
+      if (is_lower(lexer->lookahead) || is_upper(lexer->lookahead)) {
+        if (has_text) return;
+        while (is_lower(lexer->lookahead) || is_upper(lexer->lookahead)) {
+          advance(lexer);
+        }
+        lexer->mark_end(lexer);
+        lexer->result_symbol = DIRECTIVE;
+        scanner->is_after_name = true;
+        return;
+      }
+      last = c;
+    } else if (is_block) {
+      uint16_t depth = read_nested(lexer, scanner->comment_depth);
+      if (depth == 0) {
+        if (has_text) return;
+        advance(lexer);
+        lexer->mark_end(lexer);
+        lexer->result_symbol = BLOCK_COMMENT_END;
+      }
+      bool is_brace = depth != scanner->comment_depth;
+      scanner->comment_depth = depth;
+      if (depth == 0) return;
+      last = is_brace ? '-' : c;
+    } else {
+      advance(lexer);
+      last = c;
+    }
+
+    has_text = true;
+  }
 }
 
 static bool emit(TSLexer *lexer, const bool *valid, enum TokenType token) {
@@ -477,6 +607,16 @@ static bool scan(Scanner *scanner, TSLexer *lexer, const bool *valid) {
   bool is_recovering = valid[ERROR_RECOVERY];
 
   if (!is_recovering) {
+    if (valid[LINE_COMMENT_END] || valid[BLOCK_COMMENT_END]) {
+      scan_comment(scanner, lexer, valid[BLOCK_COMMENT_END]);
+      return true;
+    }
+
+    if (valid[DOC_COMMENT_END] || valid[FENCE_END]) {
+      lexer->result_symbol = scan_doc(&scanner->doc, lexer);
+      return true;
+    }
+
     /* The `{` of `\u{1F600}`, before the string goes on. */
     bool has_content = false;
     if (valid[CODE_POINT_START] && lexer->lookahead == '{') {
@@ -595,8 +735,7 @@ static bool scan(Scanner *scanner, TSLexer *lexer, const bool *valid) {
   if (first == '{' || first == '-') {
     advance(lexer);
     if (lexer->lookahead == '-') {
-      if (first == '-') return false;
-      scan_block_comment(lexer);
+      open_comment(scanner, lexer, first == '{');
       return true;
     }
     line.at[line.length++] = first;

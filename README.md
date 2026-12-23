@@ -32,9 +32,16 @@ place, not by its declaration.
 
 `src/scanner.c` reads ahead on the line for what a context-free rule cannot see:
 where items start, which names are defined, which type variables come from the head of
-the interface (`interface_variable`), nested comments, string contents, and
-the words that are keywords in one position only (`law`, `derive`, `deprecated`,
-`app`, `platform`, `phantom`, `handle … with`).
+the interface (`interface_variable`), comments, which nest, string contents, and the words
+that are keywords in one position only (`law`, `derive`, `deprecated`, `app`, `platform`,
+`phantom`, `handle … with`).
+
+`src/doc_comment.h` reads the Markdown of doc comments. Its nodes say how a text looks
+(`doc_title`, `doc_strong`, `doc_mark`, `list_marker`, `link_text`), not how it is built. The
+code is in the `code_text` nodes of a `code`, cut at the `\` of each `\|` of a table, and in the
+`code_line` nodes of a `code_block`, one for each line: give them back to this grammar with an
+injection, those of one parent as one text. The column of
+a line is then counted from the start of its `code_line`.
 
 ## Development
 

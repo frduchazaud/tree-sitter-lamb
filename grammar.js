@@ -70,8 +70,34 @@ module.exports = grammar({
   name: 'lamb',
 
   externals: ($) => [
-    $.block_comment,
-    $.block_doc_comment,
+    $._comment_start,
+    $._doc_comment_start,
+    $._block_comment_start,
+    $._block_doc_comment_start,
+    $._comment_text,
+    $.code_span,
+    $.directive,
+    $._line_comment_end,
+    $._block_comment_end,
+    $._doc_text,
+    $.doc_emphasis,
+    $.doc_strong,
+    $.doc_strong_emphasis,
+    $.doc_underline,
+    $.doc_underline_emphasis,
+    $.doc_title,
+    $.doc_title_emphasis,
+    $.doc_mark,
+    $._doc_margin,
+    $.list_marker,
+    $.link_text,
+    $.code_text,
+    $._escape,
+    $._fence_start,
+    $.code_line,
+    $.foreign_code,
+    $._fence_end,
+    $._doc_comment_end,
     $._item_start,
     $._signature_start,
     $._definition_start,
@@ -606,9 +632,63 @@ module.exports = grammar({
 
     // --- Tokens --------------------------------------------------------------------
 
-    comment: ($) => token(choice(/--[^\n-][^\n]*/, /--/)),
+    // The scanner reads comments: they nest, and `--` is no operator. Their parts are
+    // the code between backquotes, and directives such as `@pipe`.
+    comment: ($) =>
+      seq($._comment_start, repeat($._comment_part), $._line_comment_end),
 
-    doc_comment: ($) => /---[^\n]*/,
+    block_comment: ($) =>
+      seq($._block_comment_start, repeat($._comment_part), $._block_comment_end),
+
+    // Neighbouring lines that start with `---` are one comment.
+    doc_comment: ($) =>
+      seq($._doc_comment_start, repeat($._doc_part), $._doc_comment_end),
+
+    block_doc_comment: ($) =>
+      seq($._block_doc_comment_start, repeat($._doc_part), $._doc_comment_end),
+
+    // Markdown. The parts say how a text looks, not how it is built: `doc_title` is a
+    // title or the first line of a table, and `doc_mark` what only gives the structure.
+    // `doc_strong` holds no other part: in `**a *b***`, `b` is a `doc_strong_emphasis`.
+    _doc_part: ($) =>
+      choice(
+        $._doc_text,
+        $.doc_emphasis,
+        $.doc_strong,
+        $.doc_strong_emphasis,
+        $.doc_underline,
+        $.doc_underline_emphasis,
+        $.doc_title,
+        $.doc_title_emphasis,
+        $.doc_mark,
+        $._doc_margin,
+        $.list_marker,
+        $.link_text,
+        $.directive,
+        $.code,
+        $.code_block
+      ),
+
+    // In a table, `\|` is a `|` of the code: the `\` is not part of it.
+    code: ($) =>
+      prec.right(repeat1(choice($.code_text, alias($._escape, $.doc_mark)))),
+
+    // One node for each line, so that the margin of the comment is not part of the code.
+    code_block: ($) =>
+      seq(
+        alias($._fence_start, $.doc_mark),
+        repeat(
+          choice(
+            $.code_line,
+            $.foreign_code,
+            $.doc_mark,
+            alias($._doc_margin, $.doc_margin)
+          )
+        ),
+        alias($._fence_end, $.doc_mark)
+      ),
+
+    _comment_part: ($) => choice($._comment_text, $.code_span, $.directive),
 
     // The parts that tell how to read the digits are nodes. The scanner reads the
     // points: `1..5` holds an operator, and `t.0` a position.

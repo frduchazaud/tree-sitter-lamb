@@ -67,6 +67,88 @@
     }
   },
   {
+    "type": "block_comment",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "code_span",
+          "named": true
+        },
+        {
+          "type": "directive",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
+    "type": "block_doc_comment",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "code",
+          "named": true
+        },
+        {
+          "type": "code_block",
+          "named": true
+        },
+        {
+          "type": "directive",
+          "named": true
+        },
+        {
+          "type": "doc_emphasis",
+          "named": true
+        },
+        {
+          "type": "doc_mark",
+          "named": true
+        },
+        {
+          "type": "doc_strong",
+          "named": true
+        },
+        {
+          "type": "doc_strong_emphasis",
+          "named": true
+        },
+        {
+          "type": "doc_title",
+          "named": true
+        },
+        {
+          "type": "doc_title_emphasis",
+          "named": true
+        },
+        {
+          "type": "doc_underline",
+          "named": true
+        },
+        {
+          "type": "doc_underline_emphasis",
+          "named": true
+        },
+        {
+          "type": "link_text",
+          "named": true
+        },
+        {
+          "type": "list_marker",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
     "type": "character",
     "named": true,
     "fields": {},
@@ -76,6 +158,71 @@
       "types": [
         {
           "type": "escape",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
+    "type": "code",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": true,
+      "required": true,
+      "types": [
+        {
+          "type": "code_text",
+          "named": true
+        },
+        {
+          "type": "doc_mark",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
+    "type": "code_block",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": true,
+      "required": true,
+      "types": [
+        {
+          "type": "code_line",
+          "named": true
+        },
+        {
+          "type": "doc_margin",
+          "named": true
+        },
+        {
+          "type": "doc_mark",
+          "named": true
+        },
+        {
+          "type": "foreign_code",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
+    "type": "comment",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "code_span",
+          "named": true
+        },
+        {
+          "type": "directive",
           "named": true
         }
       ]
@@ -320,6 +467,69 @@
         },
         {
           "type": "wildcard",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
+    "type": "doc_comment",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "code",
+          "named": true
+        },
+        {
+          "type": "code_block",
+          "named": true
+        },
+        {
+          "type": "directive",
+          "named": true
+        },
+        {
+          "type": "doc_emphasis",
+          "named": true
+        },
+        {
+          "type": "doc_mark",
+          "named": true
+        },
+        {
+          "type": "doc_strong",
+          "named": true
+        },
+        {
+          "type": "doc_strong_emphasis",
+          "named": true
+        },
+        {
+          "type": "doc_title",
+          "named": true
+        },
+        {
+          "type": "doc_title_emphasis",
+          "named": true
+        },
+        {
+          "type": "doc_underline",
+          "named": true
+        },
+        {
+          "type": "doc_underline_emphasis",
+          "named": true
+        },
+        {
+          "type": "link_text",
+          "named": true
+        },
+        {
+          "type": "list_marker",
           "named": true
         }
       ]
@@ -2582,15 +2792,11 @@
     "named": false
   },
   {
-    "type": "block_comment",
-    "named": true
-  },
-  {
-    "type": "block_doc_comment",
-    "named": true
-  },
-  {
     "type": "cases",
+    "named": true
+  },
+  {
+    "type": "code_line",
     "named": true
   },
   {
@@ -2598,7 +2804,11 @@
     "named": true
   },
   {
-    "type": "comment",
+    "type": "code_span",
+    "named": true
+  },
+  {
+    "type": "code_text",
     "named": true
   },
   {
@@ -2622,7 +2832,43 @@
     "named": true
   },
   {
-    "type": "doc_comment",
+    "type": "directive",
+    "named": true
+  },
+  {
+    "type": "doc_emphasis",
+    "named": true
+  },
+  {
+    "type": "doc_margin",
+    "named": true
+  },
+  {
+    "type": "doc_mark",
+    "named": true
+  },
+  {
+    "type": "doc_strong",
+    "named": true
+  },
+  {
+    "type": "doc_strong_emphasis",
+    "named": true
+  },
+  {
+    "type": "doc_title",
+    "named": true
+  },
+  {
+    "type": "doc_title_emphasis",
+    "named": true
+  },
+  {
+    "type": "doc_underline",
+    "named": true
+  },
+  {
+    "type": "doc_underline_emphasis",
     "named": true
   },
   {
@@ -2652,6 +2898,10 @@
   {
     "type": "forall",
     "named": false
+  },
+  {
+    "type": "foreign_code",
+    "named": true
   },
   {
     "type": "if",
@@ -2694,6 +2944,14 @@
     "named": true
   },
   {
+    "type": "link_text",
+    "named": true
+  },
+  {
+    "type": "list_marker",
+    "named": true
+  },
+  {
     "type": "module",
     "named": false
   },
@@ -2727,11 +2985,11 @@
   },
   {
     "type": "type",
-    "named": false
+    "named": true
   },
   {
     "type": "type",
-    "named": true
+    "named": false
   },
   {
     "type": "type_variable",

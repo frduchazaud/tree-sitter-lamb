@@ -421,3 +421,229 @@ main! {} =
       (identifier)
       (string
         (string_content)))))
+
+==================
+Parts of comments
+==================
+
+-- plain, `code`, me@site, @pipe and ``two ` ticks`` @x@y, open ` @z
+--
+{- `a -}
+{--} {---} {-| doc `b` @O -}
+expect [ 1, -- in a list `f`
+    2 ]
+{- Text {- nested `c` -} here
+@skipWarning never closed
+
+------------------
+
+(source_file
+  (comment
+    (code_span)
+    (directive)
+    (code_span)
+    (directive)
+    (directive))
+  (comment)
+  (block_comment)
+  (block_comment)
+  (block_doc_comment)
+  (block_doc_comment
+    (doc_mark)
+    (code
+      (code_text))
+    (doc_mark)
+    (directive))
+  (expect
+    (list
+      (number)
+      (comment
+        (code_span))
+      (number)))
+  (block_comment
+    (code_span)
+    (directive)))
+
+==================
+Markdown in doc comments
+==================
+
+--- # Title with *emphasis*
+--- A **strong
+--- word**, ***both***, _underlined_, snake_case, 2 * 3 and *left open.
+---
+--- 1. First
+---    1.1 `List a`
+---    - Dash
+---      * [text](https://a.b/c) https://lamb.dev.
+---
+--- | Name | `a | b` |
+--- | ---- | ------- |
+--- | x    | *y*     |
+---
+--- aliases { elm = [ `List.map` ] }
+x = 1
+
+------------------
+
+(source_file
+  (doc_comment
+    (doc_mark)
+    (doc_title)
+    (doc_mark)
+    (doc_title_emphasis)
+    (doc_mark)
+    (doc_mark)
+    (doc_strong)
+    (doc_strong)
+    (doc_mark)
+    (doc_mark)
+    (doc_strong_emphasis)
+    (doc_mark)
+    (doc_underline)
+    (doc_underline)
+    (doc_underline)
+    (list_marker)
+    (list_marker)
+    (doc_mark)
+    (code
+      (code_text))
+    (doc_mark)
+    (list_marker)
+    (list_marker)
+    (doc_mark)
+    (link_text)
+    (doc_mark)
+    (link_text)
+    (doc_mark)
+    (doc_title)
+    (doc_mark)
+    (doc_title)
+    (doc_mark)
+    (code
+      (code_text))
+    (doc_mark)
+    (doc_title)
+    (doc_mark)
+    (doc_mark)
+    (doc_mark)
+    (doc_mark)
+    (doc_mark)
+    (doc_emphasis)
+    (doc_mark)
+    (doc_mark)
+    (directive)
+    (doc_mark)
+    (code
+      (code_text))
+    (doc_mark))
+  (value_declaration
+    (definition
+      (definition_name)
+      (number))))
+
+==================
+Code blocks in doc comments
+==================
+
+--- ```lamb
+--- f x =
+---     x
+--- ```
+--- ```haskell
+--- f x = x
+--- ```
+f x = x
+
+{---
+```
+never closed
+-}
+y = 2
+
+------------------
+
+(source_file
+  (doc_comment
+    (code_block
+      (doc_mark)
+      (doc_mark)
+      (code_line)
+      (doc_margin)
+      (doc_margin)
+      (code_line)
+      (code_line)
+      (doc_margin)
+      (doc_margin)
+      (code_line)
+      (code_line)
+      (doc_margin)
+      (doc_mark))
+    (code_block
+      (doc_mark)
+      (doc_mark)
+      (foreign_code)
+      (doc_margin)
+      (doc_margin)
+      (foreign_code)
+      (foreign_code)
+      (doc_margin)
+      (doc_mark)))
+  (value_declaration
+    (definition
+      (definition_name)
+      (identifier)
+      (identifier)))
+  (block_doc_comment
+    (code_block
+      (doc_mark)
+      (code_line)
+      (code_line)
+      (code_line)
+      (doc_mark)))
+  (value_declaration
+    (definition
+      (definition_name)
+      (number))))
+
+==================
+Escapes in doc comments
+==================
+
+--- Not \*italic\*, `a \| b`.
+---
+--- | A \| B |
+--- | ------ |
+--- | `r <\|> [ A \| B ]` |
+x = 1
+
+------------------
+
+(source_file
+  (doc_comment
+    (doc_mark)
+    (doc_mark)
+    (doc_mark)
+    (code
+      (code_text))
+    (doc_mark)
+    (doc_mark)
+    (doc_title)
+    (doc_mark)
+    (doc_title)
+    (doc_mark)
+    (doc_mark)
+    (doc_mark)
+    (doc_mark)
+    (code
+      (code_text)
+      (doc_mark)
+      (code_text)
+      (doc_mark)
+      (code_text))
+    (doc_mark)
+    (doc_mark))
+  (value_declaration
+    (definition
+      (definition_name)
+      (number))))
