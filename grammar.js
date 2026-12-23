@@ -46,6 +46,7 @@ module.exports = grammar({
     $._keyword_start,
     $._deprecated_start,
     $._qualifier_dot,
+    $._decimal_point,
     $._line_content,
     $._block_content,
     $._line_template_content,
@@ -115,7 +116,7 @@ module.exports = grammar({
         field('name', $._type_name),
         repeat(choice($._type_token, $._constraints)),
         optional(seq('=', optional('|'), $.variant, repeat(seq('|', $.variant)))),
-        optional($.deprecation)
+        optional(alias($.type_deprecation, $.deprecation))
       ),
 
     variant: ($) => $._row_element,
@@ -128,7 +129,7 @@ module.exports = grammar({
         field('name', $._type_name),
         repeat(choice($._type_token, $._constraints)),
         optional(seq('=', repeat(choice($._type_token, '|')))),
-        optional($.deprecation)
+        optional(alias($.type_deprecation, $.deprecation))
       ),
 
     phantom_declaration: ($) =>
@@ -208,6 +209,14 @@ module.exports = grammar({
         $._deprecated_start,
         alias($.identifier, $.keyword),
         repeat($._token)
+      ),
+
+    // The law of a deprecated type relates types: `law Never ==> []`.
+    type_deprecation: ($) =>
+      seq(
+        $._deprecated_start,
+        alias($.identifier, $.keyword),
+        repeat(choice($._type_token, $.string))
       ),
 
     _definition_name: ($) =>
@@ -533,17 +542,24 @@ module.exports = grammar({
 
     doc_comment: ($) => /---[^\n]*/,
 
+    // The parts that tell how to read the digits are nodes. The scanner reads the
+    // decimal point, which a digit must follow: `1..5` holds an operator.
     number: ($) =>
-      token(
-        choice(
-          /0[xX][0-9a-fA-F_]+/,
-          /0[bB][01_]+/,
-          /0[oO][0-7_]+/,
-          /[0-9][0-9_]*(\.[0-9][0-9_]*)?([eE][+-]?[0-9]+)?/
+      choice(
+        seq(alias(/0[xX]/, $.number_prefix), token.immediate(/[0-9a-fA-F_]+/)),
+        seq(alias(/0[bB]/, $.number_prefix), token.immediate(/[01_]+/)),
+        seq(alias(/0[oO]/, $.number_prefix), token.immediate(/[0-7_]+/)),
+        seq(
+          /[0-9][0-9_]*/,
+          optional(seq(alias($._decimal_point, $.decimal_point), $.decimals)),
+          optional(token.immediate(prec(1, /[eE][+-]?[0-9]+/)))
         )
       ),
 
-    character: ($) => /'(\\u\{[^}\n]*\}|\\[^\n]|[^'\\\n])'/,
+    decimals: ($) => token.immediate(/[0-9][0-9_]*/),
+
+    character: ($) =>
+      choice(/'[^'\\\n]'/, seq("'", $.escape, token.immediate("'"))),
 
     // `x'` is a name. The `!` of an effect is a token of its own, see `_name`.
     identifier: ($) => /[a-z][a-zA-Z0-9_]*'*/,

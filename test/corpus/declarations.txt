@@ -193,9 +193,9 @@ type alias Never = []
       (string
         (string_content))
       (keyword)
-      (constructor)
+      (type)
       (operator)
-      (list))))
+      (row_type))))
 
 ==================
 Deprecated signature
@@ -670,3 +670,45 @@ type T = A (Int, Str) | B
       (interface_list
         (interface_name)
         (interface_name)))))
+
+==================
+The law of a deprecated type relates types
+==================
+
+type alias Never = []
+    deprecated
+        "no"
+        law Never ==> []
+
+f : a
+    deprecated
+        law ∀ x. f x ==> [ Red ]
+
+---
+
+(source_file
+  (type_alias
+    (type)
+    (row_type)
+    (deprecation
+      (keyword)
+      (string
+        (string_content))
+      (keyword)
+      (type)
+      (operator)
+      (row_type)))
+  (value_declaration
+    (signature
+      (definition_name)
+      (type_variable)
+      (deprecation
+        (keyword)
+        (keyword)
+        (identifier)
+        (operator)
+        (identifier)
+        (identifier)
+        (operator)
+        (list
+          (constructor))))))

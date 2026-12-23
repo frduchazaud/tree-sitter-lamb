@@ -277,8 +277,13 @@
           "type": "CHOICE",
           "members": [
             {
-              "type": "SYMBOL",
-              "name": "deprecation"
+              "type": "ALIAS",
+              "content": {
+                "type": "SYMBOL",
+                "name": "type_deprecation"
+              },
+              "named": true,
+              "value": "deprecation"
             },
             {
               "type": "BLANK"
@@ -367,8 +372,13 @@
           "type": "CHOICE",
           "members": [
             {
-              "type": "SYMBOL",
-              "name": "deprecation"
+              "type": "ALIAS",
+              "content": {
+                "type": "SYMBOL",
+                "name": "type_deprecation"
+              },
+              "named": true,
+              "value": "deprecation"
             },
             {
               "type": "BLANK"
@@ -846,6 +856,40 @@
           "content": {
             "type": "SYMBOL",
             "name": "_token"
+          }
+        }
+      ]
+    },
+    "type_deprecation": {
+      "type": "SEQ",
+      "members": [
+        {
+          "type": "SYMBOL",
+          "name": "_deprecated_start"
+        },
+        {
+          "type": "ALIAS",
+          "content": {
+            "type": "SYMBOL",
+            "name": "identifier"
+          },
+          "named": true,
+          "value": "keyword"
+        },
+        {
+          "type": "REPEAT",
+          "content": {
+            "type": "CHOICE",
+            "members": [
+              {
+                "type": "SYMBOL",
+                "name": "_type_token"
+              },
+              {
+                "type": "SYMBOL",
+                "name": "string"
+              }
+            ]
           }
         }
       ]
@@ -2559,32 +2603,162 @@
       "value": "---[^\\n]*"
     },
     "number": {
-      "type": "TOKEN",
+      "type": "CHOICE",
+      "members": [
+        {
+          "type": "SEQ",
+          "members": [
+            {
+              "type": "ALIAS",
+              "content": {
+                "type": "PATTERN",
+                "value": "0[xX]"
+              },
+              "named": true,
+              "value": "number_prefix"
+            },
+            {
+              "type": "IMMEDIATE_TOKEN",
+              "content": {
+                "type": "PATTERN",
+                "value": "[0-9a-fA-F_]+"
+              }
+            }
+          ]
+        },
+        {
+          "type": "SEQ",
+          "members": [
+            {
+              "type": "ALIAS",
+              "content": {
+                "type": "PATTERN",
+                "value": "0[bB]"
+              },
+              "named": true,
+              "value": "number_prefix"
+            },
+            {
+              "type": "IMMEDIATE_TOKEN",
+              "content": {
+                "type": "PATTERN",
+                "value": "[01_]+"
+              }
+            }
+          ]
+        },
+        {
+          "type": "SEQ",
+          "members": [
+            {
+              "type": "ALIAS",
+              "content": {
+                "type": "PATTERN",
+                "value": "0[oO]"
+              },
+              "named": true,
+              "value": "number_prefix"
+            },
+            {
+              "type": "IMMEDIATE_TOKEN",
+              "content": {
+                "type": "PATTERN",
+                "value": "[0-7_]+"
+              }
+            }
+          ]
+        },
+        {
+          "type": "SEQ",
+          "members": [
+            {
+              "type": "PATTERN",
+              "value": "[0-9][0-9_]*"
+            },
+            {
+              "type": "CHOICE",
+              "members": [
+                {
+                  "type": "SEQ",
+                  "members": [
+                    {
+                      "type": "ALIAS",
+                      "content": {
+                        "type": "SYMBOL",
+                        "name": "_decimal_point"
+                      },
+                      "named": true,
+                      "value": "decimal_point"
+                    },
+                    {
+                      "type": "SYMBOL",
+                      "name": "decimals"
+                    }
+                  ]
+                },
+                {
+                  "type": "BLANK"
+                }
+              ]
+            },
+            {
+              "type": "CHOICE",
+              "members": [
+                {
+                  "type": "IMMEDIATE_TOKEN",
+                  "content": {
+                    "type": "PREC",
+                    "value": 1,
+                    "content": {
+                      "type": "PATTERN",
+                      "value": "[eE][+-]?[0-9]+"
+                    }
+                  }
+                },
+                {
+                  "type": "BLANK"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "decimals": {
+      "type": "IMMEDIATE_TOKEN",
       "content": {
-        "type": "CHOICE",
-        "members": [
-          {
-            "type": "PATTERN",
-            "value": "0[xX][0-9a-fA-F_]+"
-          },
-          {
-            "type": "PATTERN",
-            "value": "0[bB][01_]+"
-          },
-          {
-            "type": "PATTERN",
-            "value": "0[oO][0-7_]+"
-          },
-          {
-            "type": "PATTERN",
-            "value": "[0-9][0-9_]*(\\.[0-9][0-9_]*)?([eE][+-]?[0-9]+)?"
-          }
-        ]
+        "type": "PATTERN",
+        "value": "[0-9][0-9_]*"
       }
     },
     "character": {
-      "type": "PATTERN",
-      "value": "'(\\\\u\\{[^}\\n]*\\}|\\\\[^\\n]|[^'\\\\\\n])'"
+      "type": "CHOICE",
+      "members": [
+        {
+          "type": "PATTERN",
+          "value": "'[^'\\\\\\n]'"
+        },
+        {
+          "type": "SEQ",
+          "members": [
+            {
+              "type": "STRING",
+              "value": "'"
+            },
+            {
+              "type": "SYMBOL",
+              "name": "escape"
+            },
+            {
+              "type": "IMMEDIATE_TOKEN",
+              "content": {
+                "type": "STRING",
+                "value": "'"
+              }
+            }
+          ]
+        }
+      ]
     },
     "identifier": {
       "type": "PATTERN",
@@ -2719,6 +2893,10 @@
     {
       "type": "SYMBOL",
       "name": "_qualifier_dot"
+    },
+    {
+      "type": "SYMBOL",
+      "name": "_decimal_point"
     },
     {
       "type": "SYMBOL",

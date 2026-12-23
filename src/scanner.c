@@ -1,8 +1,8 @@
 /*
  * External scanner for Lamb. See grammar.js for how its tokens are used.
  *
- * All tokens but comments, string contents and the dot of a qualified name are
- * empty: the scanner reads ahead to the end of the line, then marks a position.
+ * All tokens but comments, string contents and the dots of qualified names and of
+ * numbers are empty: the scanner reads ahead to the end of the line, then marks a position.
  *
  * Editors run it as WebAssembly, where few functions of the C library exist: keep
  * to `strlen`, `memcpy` and `memset`.
@@ -30,6 +30,7 @@ enum TokenType {
   KEYWORD_START,
   DEPRECATED_START,
   QUALIFIER_DOT,
+  DECIMAL_POINT,
   LINE_CONTENT,
   BLOCK_CONTENT,
   LINE_TEMPLATE_CONTENT,
@@ -459,6 +460,13 @@ static bool scan(Scanner *scanner, TSLexer *lexer, const bool *valid) {
       lexer->result_symbol = QUALIFIER_DOT;
       return is_lower(lexer->lookahead) || is_upper(lexer->lookahead) ||
              lexer->lookahead == '[';
+    }
+
+    if (valid[DECIMAL_POINT] && lexer->lookahead == '.') {
+      advance(lexer);
+      lexer->mark_end(lexer);
+      lexer->result_symbol = DECIMAL_POINT;
+      return lexer->lookahead >= '0' && lexer->lookahead <= '9';
     }
   }
 

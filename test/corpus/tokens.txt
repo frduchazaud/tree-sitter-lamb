@@ -23,7 +23,7 @@ Comments
 Numbers
 ==================
 
-expect [ 0, 1_000, 0x1F, 0b1010, 0o777, 12.50, 1.5e-3 ]
+expect [ 0, 1_000, 0x_1F, 0b1010, 0o777, 12.50, 1.5e-3, 2e9, 1..5, t.0 ]
 
 ---
 
@@ -32,11 +32,24 @@ expect [ 0, 1_000, 0x1F, 0b1010, 0o777, 12.50, 1.5e-3 ]
     (list
       (number)
       (number)
+      (number
+        (number_prefix))
+      (number
+        (number_prefix))
+      (number
+        (number_prefix))
+      (number
+        (decimal_point)
+        (decimals))
+      (number
+        (decimal_point)
+        (decimals))
       (number)
       (number)
+      (operator)
       (number)
-      (number)
-      (number))))
+      (identifier)
+      (field_access))))
 
 ==================
 Names, tags and fields
@@ -103,14 +116,20 @@ expect a ?? b #_ f ?_ g ??_ h ? $$ i +. ?hole ?Type
 Characters and strings
 ==================
 
-expect '"' '\n' '\u{1F600}' "a -- b {x}\n\"" "" "{- no -}"
+expect '"' '\n' '\'' '\u{1F600}' x' 'a' "a -- b {x}\n\"" "" "{- no -}"
 
 ---
 
 (source_file
   (expect
     (character)
-    (character)
+    (character
+      (escape))
+    (character
+      (escape))
+    (character
+      (escape))
+    (identifier)
     (character)
     (string
       (string_content)
