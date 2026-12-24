@@ -387,7 +387,15 @@
           "named": true
         },
         {
+          "type": "local_name",
+          "named": true
+        },
+        {
           "type": "nested_definition",
+          "named": true
+        },
+        {
+          "type": "nested_fixity",
           "named": true
         },
         {
@@ -517,7 +525,15 @@
           "named": true
         },
         {
+          "type": "local_name",
+          "named": true
+        },
+        {
           "type": "nested_definition",
+          "named": true
+        },
+        {
+          "type": "nested_fixity",
           "named": true
         },
         {
@@ -805,7 +821,15 @@
           "named": true
         },
         {
+          "type": "local_name",
+          "named": true
+        },
+        {
           "type": "nested_definition",
+          "named": true
+        },
+        {
+          "type": "nested_fixity",
           "named": true
         },
         {
@@ -1013,6 +1037,10 @@
         },
         {
           "type": "list",
+          "named": true
+        },
+        {
+          "type": "local_name",
           "named": true
         },
         {
@@ -1246,7 +1274,15 @@
           "named": true
         },
         {
+          "type": "local_name",
+          "named": true
+        },
+        {
           "type": "nested_definition",
+          "named": true
+        },
+        {
+          "type": "nested_fixity",
           "named": true
         },
         {
@@ -1451,7 +1487,15 @@
           "named": true
         },
         {
+          "type": "local_name",
+          "named": true
+        },
+        {
           "type": "nested_definition",
+          "named": true
+        },
+        {
+          "type": "nested_fixity",
           "named": true
         },
         {
@@ -1661,6 +1705,10 @@
           "named": true
         },
         {
+          "type": "local_name",
+          "named": true
+        },
+        {
           "type": "number",
           "named": true
         },
@@ -1760,6 +1808,10 @@
           "named": true
         },
         {
+          "type": "local_name",
+          "named": true
+        },
+        {
           "type": "next_line",
           "named": true
         },
@@ -1815,6 +1867,21 @@
     }
   },
   {
+    "type": "local_name",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": false,
+      "required": false,
+      "types": [
+        {
+          "type": "effect_suffix",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
     "type": "nested_definition",
     "named": true,
     "fields": {
@@ -1824,6 +1891,10 @@
         "types": [
           {
             "type": "definition_name",
+            "named": true
+          },
+          {
+            "type": "local_name",
             "named": true
           }
         ]
@@ -1870,7 +1941,15 @@
           "named": true
         },
         {
+          "type": "local_name",
+          "named": true
+        },
+        {
           "type": "nested_definition",
+          "named": true
+        },
+        {
+          "type": "nested_fixity",
           "named": true
         },
         {
@@ -1929,6 +2008,40 @@
     }
   },
   {
+    "type": "nested_fixity",
+    "named": true,
+    "fields": {
+      "operator": {
+        "multiple": true,
+        "required": true,
+        "types": [
+          {
+            "type": "definition_name",
+            "named": true
+          },
+          {
+            "type": "local_name",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": true,
+      "types": [
+        {
+          "type": "number",
+          "named": true
+        },
+        {
+          "type": "string",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
     "type": "nested_signature",
     "named": true,
     "fields": {
@@ -1938,6 +2051,10 @@
         "types": [
           {
             "type": "definition_name",
+            "named": true
+          },
+          {
+            "type": "local_name",
             "named": true
           }
         ]
@@ -2150,6 +2267,10 @@
           "named": true
         },
         {
+          "type": "local_name",
+          "named": true
+        },
+        {
           "type": "number",
           "named": true
         },
@@ -2300,7 +2421,15 @@
           "named": true
         },
         {
+          "type": "local_name",
+          "named": true
+        },
+        {
           "type": "nested_definition",
+          "named": true
+        },
+        {
+          "type": "nested_fixity",
           "named": true
         },
         {
@@ -2423,6 +2552,10 @@
         },
         {
           "type": "list",
+          "named": true
+        },
+        {
+          "type": "local_name",
           "named": true
         },
         {
@@ -2772,6 +2905,10 @@
           "named": true
         },
         {
+          "type": "local_name",
+          "named": true
+        },
+        {
           "type": "next_line",
           "named": true
         },
@@ -3098,7 +3235,15 @@
           "named": true
         },
         {
+          "type": "local_name",
+          "named": true
+        },
+        {
           "type": "nested_definition",
+          "named": true
+        },
+        {
+          "type": "nested_fixity",
           "named": true
         },
         {
@@ -3779,11 +3924,11 @@
   },
   {
     "type": "type",
-    "named": false
+    "named": true
   },
   {
     "type": "type",
-    "named": true
+    "named": false
   },
   {
     "type": "type_variable",

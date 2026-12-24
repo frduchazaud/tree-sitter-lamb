@@ -24,9 +24,9 @@ mul x = x
       (definition_name)
       (parameter)
       (nested_definition
-        (definition_name)
+        (local_name)
         (identifier))
-      (identifier)))
+      (local_name)))
   (value_declaration
     (signature
       (definition_name)
@@ -481,10 +481,10 @@ f xs =
         (module_name)
         (module_alias))
       (nested_signature
-        (definition_name)
+        (local_name)
         (type))
       (nested_definition
-        (definition_name)
+        (local_name)
         (identifier)
         (identifier))
       (identifier)
@@ -569,23 +569,23 @@ f x =
       (definition_name)
       (parameter)
       (nested_signature
-        (definition_name)
+        (local_name)
         (type)
         (operator)
         (type))
       (nested_definition
-        (definition_name)
+        (local_name)
         (parameter)
-        (recursive_name)
+        (local_name)
         (parenthesized
           (identifier)
           (operator)
           (number))
         (comment)
         (operator)
-        (recursive_name)
+        (local_name)
         (number))
-      (identifier)
+      (local_name)
       (identifier)
       (recursive_name))))
 
@@ -876,3 +876,175 @@ type A
         (next_line
           (separator)
           (interface_name))))))
+
+==================
+Names that a block defines
+==================
+
+total! r =
+    print! rest
+    rest = r.rest'
+    ( a, b ) = rest
+    show! n =
+        rest = n
+        total! { rest = rest, x = Str.rest }
+    map (\x ->
+        k : Int -> a
+        k = x
+        k <+> show! k
+        ) a
+
+instance Shape Square =
+    area s =
+        w * w
+        w = s.w
+
+---
+
+(source_file
+  (value_declaration
+    (definition
+      (definition_name
+        (effect_suffix))
+      (parameter)
+      (identifier
+        (effect_suffix))
+      (local_name)
+      (nested_definition
+        (local_name)
+        (identifier)
+        (field_access))
+      (parenthesized
+        (pattern_variable)
+        (pattern_variable))
+      (local_name)
+      (nested_definition
+        (local_name
+          (effect_suffix))
+        (parameter)
+        (nested_definition
+          (local_name)
+          (identifier))
+        (recursive_name
+          (effect_suffix))
+        (record
+          (field
+            (field_name))
+          (local_name)
+          (field
+            (field_name))
+          (qualified_name
+            (type)
+            (identifier))))
+      (identifier)
+      (parenthesized
+        (parameter)
+        (operator)
+        (local_name)
+        (annotation
+          (type)
+          (operator)
+          (type_variable))
+        (local_name)
+        (identifier)
+        (local_name)
+        (operator)
+        (local_name
+          (effect_suffix))
+        (local_name))
+      (bound_variable)))
+  (instance_declaration
+    (instance_head
+      (interface_name)
+      (type))
+    (nested_definition
+      (definition_name)
+      (parameter)
+      (local_name)
+      (operator)
+      (local_name)
+      (nested_definition
+        (local_name)
+        (identifier)
+        (field_access)))))
+
+==================
+Fixity lines of members and of local operators
+==================
+
+interface Semigroup a =
+    --- Doc
+    infixr 8 ++ "append"
+    ++ : a -> a -> a
+
+    law "Associativity" ∀ x y. x ++ y <==> y ++ x
+    infix 6 ==
+    == : a -> a -> Bool
+
+f x =
+    y = x
+    infixl 6 <+> "plus"
+    <+> = g y
+    1 <+> infix
+
+---
+
+(source_file
+  (interface_declaration
+    (interface_name)
+    (interface_variable)
+    (doc_comment)
+    (nested_fixity
+      (number)
+      (definition_name)
+      (string
+        (string_content)))
+    (nested_signature
+      (definition_name)
+      (interface_variable)
+      (operator)
+      (interface_variable)
+      (operator)
+      (interface_variable))
+    (keyword)
+    (string
+      (string_content))
+    (bound_variable)
+    (bound_variable)
+    (operator)
+    (bound_variable)
+    (operator)
+    (bound_variable)
+    (operator)
+    (bound_variable)
+    (operator)
+    (bound_variable)
+    (nested_fixity
+      (number)
+      (definition_name))
+    (nested_signature
+      (definition_name)
+      (interface_variable)
+      (operator)
+      (interface_variable)
+      (operator)
+      (type)))
+  (value_declaration
+    (definition
+      (definition_name)
+      (parameter)
+      (nested_definition
+        (local_name)
+        (identifier))
+      (nested_fixity
+        (number)
+        (local_name)
+        (string
+          (string_content)))
+      (nested_definition
+        (local_name)
+        (identifier)
+        (local_name))
+      (number)
+      (local_name)
+      (identifier))))

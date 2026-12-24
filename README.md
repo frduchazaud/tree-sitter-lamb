@@ -25,7 +25,10 @@ A file is a sequence of top-level items, one for each line that starts in column
 `instance_declaration`, `fixity_declaration`, `header`, `expect`.
 
 Inside an item, brackets, strings, types, record fields and nested definitions are
-modelled, and the name of a definition inside itself is a `recursive_name`.
+modelled. The name of a top-level definition or of a member is a `definition_name`, and a
+`recursive_name` inside itself. A name that a block defines is a `local_name`, there and
+wherever the block uses it, even before the definition: the scanner reads the whole block
+when it enters it. The `infix` line of a member or of a local operator is a `nested_fixity`.
 Expressions are not modelled: they are a flat sequence of tokens, because their syntax
 still moves. So there is no `when` or `if` node, and a type is told from a tag by its
 place, not by its declaration.

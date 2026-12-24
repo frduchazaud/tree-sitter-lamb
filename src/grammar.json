@@ -656,6 +656,95 @@
           "name": "_item_start"
         },
         {
+          "type": "SYMBOL",
+          "name": "_fixity"
+        },
+        {
+          "type": "FIELD",
+          "name": "operator",
+          "content": {
+            "type": "SYMBOL",
+            "name": "_fixity_operator"
+          }
+        },
+        {
+          "type": "CHOICE",
+          "members": [
+            {
+              "type": "SYMBOL",
+              "name": "string"
+            },
+            {
+              "type": "BLANK"
+            }
+          ]
+        }
+      ]
+    },
+    "nested_fixity": {
+      "type": "PREC_RIGHT",
+      "value": 0,
+      "content": {
+        "type": "SEQ",
+        "members": [
+          {
+            "type": "SYMBOL",
+            "name": "_nested_fixity_start"
+          },
+          {
+            "type": "SYMBOL",
+            "name": "_fixity"
+          },
+          {
+            "type": "FIELD",
+            "name": "operator",
+            "content": {
+              "type": "CHOICE",
+              "members": [
+                {
+                  "type": "SYMBOL",
+                  "name": "_fixity_operator"
+                },
+                {
+                  "type": "SEQ",
+                  "members": [
+                    {
+                      "type": "SYMBOL",
+                      "name": "_local_start"
+                    },
+                    {
+                      "type": "ALIAS",
+                      "content": {
+                        "type": "SYMBOL",
+                        "name": "operator"
+                      },
+                      "named": true,
+                      "value": "local_name"
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "type": "CHOICE",
+            "members": [
+              {
+                "type": "SYMBOL",
+                "name": "string"
+              },
+              {
+                "type": "BLANK"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "_fixity": {
+      "type": "SEQ",
+      "members": [
+        {
           "type": "CHOICE",
           "members": [
             {
@@ -679,63 +768,47 @@
         {
           "type": "SYMBOL",
           "name": "number"
-        },
+        }
+      ]
+    },
+    "_fixity_operator": {
+      "type": "CHOICE",
+      "members": [
         {
-          "type": "FIELD",
-          "name": "operator",
+          "type": "ALIAS",
           "content": {
-            "type": "CHOICE",
-            "members": [
-              {
-                "type": "ALIAS",
-                "content": {
-                  "type": "SYMBOL",
-                  "name": "operator"
-                },
-                "named": true,
-                "value": "definition_name"
-              },
-              {
-                "type": "ALIAS",
-                "content": {
-                  "type": "STRING",
-                  "value": "|"
-                },
-                "named": true,
-                "value": "definition_name"
-              },
-              {
-                "type": "ALIAS",
-                "content": {
-                  "type": "STRING",
-                  "value": ":"
-                },
-                "named": true,
-                "value": "definition_name"
-              },
-              {
-                "type": "ALIAS",
-                "content": {
-                  "type": "STRING",
-                  "value": "="
-                },
-                "named": true,
-                "value": "definition_name"
-              }
-            ]
-          }
+            "type": "SYMBOL",
+            "name": "operator"
+          },
+          "named": true,
+          "value": "definition_name"
         },
         {
-          "type": "CHOICE",
-          "members": [
-            {
-              "type": "SYMBOL",
-              "name": "string"
-            },
-            {
-              "type": "BLANK"
-            }
-          ]
+          "type": "ALIAS",
+          "content": {
+            "type": "STRING",
+            "value": "|"
+          },
+          "named": true,
+          "value": "definition_name"
+        },
+        {
+          "type": "ALIAS",
+          "content": {
+            "type": "STRING",
+            "value": ":"
+          },
+          "named": true,
+          "value": "definition_name"
+        },
+        {
+          "type": "ALIAS",
+          "content": {
+            "type": "STRING",
+            "value": "="
+          },
+          "named": true,
+          "value": "definition_name"
         }
       ]
     },
@@ -1098,6 +1171,51 @@
         }
       ]
     },
+    "_nested_name": {
+      "type": "CHOICE",
+      "members": [
+        {
+          "type": "SYMBOL",
+          "name": "_definition_name"
+        },
+        {
+          "type": "SYMBOL",
+          "name": "_local_name"
+        }
+      ]
+    },
+    "_local_name": {
+      "type": "SEQ",
+      "members": [
+        {
+          "type": "SYMBOL",
+          "name": "_local_start"
+        },
+        {
+          "type": "CHOICE",
+          "members": [
+            {
+              "type": "ALIAS",
+              "content": {
+                "type": "SYMBOL",
+                "name": "_name"
+              },
+              "named": true,
+              "value": "local_name"
+            },
+            {
+              "type": "ALIAS",
+              "content": {
+                "type": "SYMBOL",
+                "name": "operator"
+              },
+              "named": true,
+              "value": "local_name"
+            }
+          ]
+        }
+      ]
+    },
     "_name": {
       "type": "SEQ",
       "members": [
@@ -1189,6 +1307,10 @@
           "name": "nested_use"
         },
         {
+          "type": "SYMBOL",
+          "name": "nested_fixity"
+        },
+        {
           "type": "SEQ",
           "members": [
             {
@@ -1215,7 +1337,7 @@
           "name": "name",
           "content": {
             "type": "SYMBOL",
-            "name": "_definition_name"
+            "name": "_nested_name"
           }
         },
         {
@@ -1260,7 +1382,7 @@
           "name": "name",
           "content": {
             "type": "SYMBOL",
-            "name": "_definition_name"
+            "name": "_nested_name"
           }
         },
         {
@@ -1332,6 +1454,10 @@
                 {
                   "type": "SYMBOL",
                   "name": "_recursive_name"
+                },
+                {
+                  "type": "SYMBOL",
+                  "name": "_local_name"
                 },
                 {
                   "type": "SEQ",
@@ -1598,6 +1724,24 @@
                   },
                   "named": true,
                   "value": "recursive_name"
+                }
+              ]
+            },
+            {
+              "type": "SEQ",
+              "members": [
+                {
+                  "type": "SYMBOL",
+                  "name": "_local_start"
+                },
+                {
+                  "type": "ALIAS",
+                  "content": {
+                    "type": "SYMBOL",
+                    "name": "operator"
+                  },
+                  "named": true,
+                  "value": "local_name"
                 }
               ]
             }
@@ -3069,6 +3213,10 @@
           {
             "type": "SYMBOL",
             "name": "field"
+          },
+          {
+            "type": "SYMBOL",
+            "name": "_in_record"
           }
         ]
       }
@@ -3150,6 +3298,18 @@
               "type": "SYMBOL",
               "name": "_type_token"
             }
+          },
+          {
+            "type": "CHOICE",
+            "members": [
+              {
+                "type": "SYMBOL",
+                "name": "_annotation_end"
+              },
+              {
+                "type": "BLANK"
+              }
+            ]
           }
         ]
       }
@@ -6318,7 +6478,7 @@
     },
     "field_access": {
       "type": "PATTERN",
-      "value": "\\.([a-z][a-zA-Z0-9_]*|[0-9]+)"
+      "value": "\\.([a-z][a-zA-Z0-9_]*'*|[0-9]+)"
     },
     "typed_hole": {
       "type": "PATTERN",
@@ -6520,6 +6680,10 @@
     },
     {
       "type": "SYMBOL",
+      "name": "_annotation_end"
+    },
+    {
+      "type": "SYMBOL",
       "name": "_nested_definition_start"
     },
     {
@@ -6529,6 +6693,10 @@
     {
       "type": "SYMBOL",
       "name": "_nested_use_start"
+    },
+    {
+      "type": "SYMBOL",
+      "name": "_nested_fixity_start"
     },
     {
       "type": "SYMBOL",
@@ -6553,6 +6721,10 @@
     {
       "type": "SYMBOL",
       "name": "_alias_start"
+    },
+    {
+      "type": "SYMBOL",
+      "name": "_local_start"
     },
     {
       "type": "SYMBOL",

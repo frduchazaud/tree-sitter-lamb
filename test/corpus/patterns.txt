@@ -151,7 +151,7 @@ Equations of an operator
       (recursive_name)
       (wildcard)
       (nested_definition
-        (definition_name)
+        (local_name)
         (number))
       (parenthesized
         (pattern_variable)

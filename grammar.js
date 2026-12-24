@@ -156,23 +156,26 @@ module.exports = grammar({
     $._phantom_start,
     $._nested_signature_start,
     $._nested_signature_end,
+    $._annotation_end,
     $._nested_definition_start,
     $._nested_definition_end,
     $._nested_use_start,
+    $._nested_fixity_start,
     $._line_start,
     $._binding_start,
     $._variable_start,
     $._parameter_start,
     $._bound_start,
     $._alias_start,
+    $._local_start,
     $._recursive_start,
     $._pattern_start,
     $._pattern_item_start,
     $._equation_start,
     $._equation_item_start,
     // Never sent. They tell the scanner what stands here: a pattern or a type, where a name
-    // is no use of a variable, the braces of a pattern, where a name before a `=` or a `:` is
-    // a label, and any of its brackets, whose lines are those of one pattern.
+    // is no use of a variable, the braces of a record, where a name before a `=` or a `:` is
+    // a label, and any bracket of a pattern, whose lines are those of one pattern.
     $._in_pattern,
     $._in_type,
     $._in_record,
@@ -322,18 +325,33 @@ module.exports = grammar({
     fixity_declaration: ($) =>
       seq(
         $._item_start,
-        choice('infix', 'infixl', 'infixr', 'postfix'),
-        $.number,
-        field(
-          'operator',
-          choice(
-            alias($.operator, $.definition_name),
-            alias('|', $.definition_name),
-            alias(':', $.definition_name),
-            alias('=', $.definition_name)
-          )
-        ),
+        $._fixity,
+        field('operator', $._fixity_operator),
         optional($.string)
+      ),
+
+    // That of a member, or of an operator that a block defines, which is a `local_name`.
+    nested_fixity: ($) =>
+      prec.right(
+        seq(
+          $._nested_fixity_start,
+          $._fixity,
+          field(
+            'operator',
+            choice($._fixity_operator, seq($._local_start, alias($.operator, $.local_name)))
+          ),
+          optional($.string)
+        )
+      ),
+
+    _fixity: ($) => seq(choice('infix', 'infixl', 'infixr', 'postfix'), $.number),
+
+    _fixity_operator: ($) =>
+      choice(
+        alias($.operator, $.definition_name),
+        alias('|', $.definition_name),
+        alias(':', $.definition_name),
+        alias('=', $.definition_name)
       ),
 
     header: ($) =>
@@ -415,6 +433,17 @@ module.exports = grammar({
         alias($.operator, $.definition_name)
       ),
 
+    // That of a member of an interface or of an instance, or of an equation that opens with
+    // the name of its function, is a `definition_name`, like a top-level one.
+    _nested_name: ($) => choice($._definition_name, $._local_name),
+
+    // A name that a block defines, there and wherever it is used.
+    _local_name: ($) =>
+      seq(
+        $._local_start,
+        choice(alias($._name, $.local_name), alias($.operator, $.local_name))
+      ),
+
     // A name, and the `!` that ends the name of an effect. It is always aliased, so
     // `read!` is one node with an `effect_suffix` inside.
     _name: ($) => seq(alias($.identifier, 'name'), optional($.effect_suffix)),
@@ -436,6 +465,7 @@ module.exports = grammar({
         $.nested_signature,
         $.nested_definition,
         $.nested_use,
+        $.nested_fixity,
         seq($._equation_start, $._equation_head)
       ),
 
@@ -443,7 +473,7 @@ module.exports = grammar({
     nested_signature: ($) =>
       seq(
         $._nested_signature_start,
-        field('name', $._definition_name),
+        field('name', $._nested_name),
         ':',
         repeat(choice($._type_token, $._constraints, $.string)),
         $._nested_signature_end
@@ -454,7 +484,7 @@ module.exports = grammar({
     nested_definition: ($) =>
       seq(
         $._nested_definition_start,
-        field('name', $._definition_name),
+        field('name', $._nested_name),
         repeat($._parameter_token),
         '=',
         repeat($._token),
@@ -474,6 +504,7 @@ module.exports = grammar({
         attachable(
           $,
           $._recursive_name,
+          $._local_name,
           seq($._bound_start, alias($._name, $.bound_variable)),
           alias($._name, $.identifier),
           $.qualified_name,
@@ -533,7 +564,8 @@ module.exports = grammar({
         repeat1($._parameter_token),
         choice(
           $.operator,
-          seq($._recursive_start, alias($.operator, $.recursive_name))
+          seq($._recursive_start, alias($.operator, $.recursive_name)),
+          seq($._local_start, alias($.operator, $.local_name))
         ),
         repeat1($._parameter_token),
         '='
@@ -625,8 +657,8 @@ module.exports = grammar({
     _contextual_keyword: ($) =>
       seq($._keyword_start, alias($.identifier, $.keyword)),
 
-    // The name of a definition inside itself: a recursive call, or the operator
-    // in the head of an equation, `x && y = …`.
+    // The name of a definition inside itself, if it is no local one: a recursive call, or the
+    // operator in the head of an equation, `x && y = …`.
     _recursive_name: ($) =>
       seq(
         $._recursive_start,
@@ -668,7 +700,8 @@ module.exports = grammar({
     _elements: ($) => repeat1(choice($._inner_token, ',', ';', $.annotation)),
     _elements_line: ($) => separated($, $._elements),
 
-    _fields: ($) => repeat1(choice($._inner_token, ',', ';', $.annotation, $.field)),
+    _fields: ($) =>
+      repeat1(choice($._inner_token, ',', ';', $.annotation, $.field, $._in_record)),
     _fields_line: ($) => separated($, $._fields),
 
     field: ($) =>
@@ -681,7 +714,8 @@ module.exports = grammar({
       ),
 
     // To the end of the bracket, or to the next comma.
-    annotation: ($) => prec.right(seq(':', repeat($._type_token))),
+    annotation: ($) =>
+      prec.right(seq(':', repeat($._type_token), optional($._annotation_end))),
 
     // --- Types -----------------------------------------------------------------
 
@@ -1119,7 +1153,7 @@ module.exports = grammar({
     wildcard: ($) => /_[a-zA-Z0-9_]*/,
 
     // `.name`, or `.0` in a tuple.
-    field_access: ($) => /\.([a-z][a-zA-Z0-9_]*|[0-9]+)/,
+    field_access: ($) => /\.([a-z][a-zA-Z0-9_]*'*|[0-9]+)/,
 
     typed_hole: ($) => /\?[a-zA-Z][a-zA-Z0-9_]*/,
 
