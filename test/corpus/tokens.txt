@@ -365,7 +365,7 @@ law forall x. x ==> x
 Rows of effects
 ==================
 
-get! : {} ->{Console, e} ({} -> {}) ->{} Str
+get! : {} ->{Console, ..e} ({} -> {}) ->{} Str
 
 ---
 
@@ -377,8 +377,9 @@ get! : {} ->{Console, e} ({} -> {}) ->{} Str
       (record_type)
       (effect_arrow
         (operator)
-        (type)
-        (type_variable))
+        (effect_name)
+        (operator)
+        (effect_variable))
       (parenthesized_type
         (record_type)
         (operator)
@@ -533,6 +534,7 @@ x = 1
     (doc_mark)
     (doc_mark)
     (directive)
+    (doc_field)
     (doc_mark)
     (code
       (code_text))
@@ -592,7 +594,7 @@ y = 2
   (value_declaration
     (definition
       (definition_name)
-      (identifier)
+      (pattern_variable)
       (identifier)))
   (block_doc_comment
     (code_block
@@ -643,6 +645,38 @@ x = 1
       (code_text))
     (doc_mark)
     (doc_mark))
+  (value_declaration
+    (definition
+      (definition_name)
+      (number))))
+
+==================
+The record of a directive
+==================
+
+--- a = 1 @aliases {
+---     elm = [ `List.map` ],
+---     haskell = [ `fmap` ]
+--- } b = 2
+--- @pipe c = 3
+x = 1
+
+------------------
+
+(source_file
+  (doc_comment
+    (directive)
+    (doc_field)
+    (doc_mark)
+    (code
+      (code_text))
+    (doc_mark)
+    (doc_field)
+    (doc_mark)
+    (code
+      (code_text))
+    (doc_mark)
+    (directive))
   (value_declaration
     (definition
       (definition_name)

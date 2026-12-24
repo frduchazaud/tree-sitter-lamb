@@ -37,6 +37,7 @@ enum TokenType {
   DOC_MARGIN,
   LIST_MARKER,
   LINK_TEXT,
+  DOC_FIELD,
   CODE_TEXT,
   ESCAPE,
   FENCE_START,
@@ -54,6 +55,11 @@ enum TokenType {
   NESTED_DEFINITION_START,
   NESTED_DEFINITION_END,
   RECURSIVE_START,
+  PATTERN_START,
+  PATTERN_ITEM_START,
+  EQUATION_START,
+  EQUATION_ITEM_START,
+  IN_PATTERN,
   INTERFACE_VARIABLE_START,
   KEYWORD_START,
   DEPRECATED_START,
@@ -79,6 +85,9 @@ enum TokenType {
 
 /* Definitions nested deeper than this are not recognised. */
 #define MAX_DEFINITIONS 16
+
+/* A pattern shared by more lines than this is not recognised. */
+#define MAX_PATTERN_LINES 64
 
 /* An interface with more variables than this has the first ones only. */
 #define MAX_INTERFACE_VARIABLES 8
@@ -116,6 +125,10 @@ typedef struct {
 } Line;
 
 typedef enum { NOT_A_HEAD, SIGNATURE_HEAD, DEFINITION_HEAD } Head;
+
+/* What a line opens with: `Ok x ->` or `Ok x |` is a branch, `(a, b) =` a binding, and
+ * `x && y =` an equation. `Ok x` alone opens a branch if the next lines say so. */
+typedef enum { NO_PATTERN, PATTERN_ALONE, BRANCH, BINDING, EQUATION } Opening;
 
 static bool is_lower(int32_t c) { return c >= 'a' && c <= 'z'; }
 static bool is_upper(int32_t c) { return c >= 'A' && c <= 'Z'; }
@@ -196,6 +209,17 @@ static bool has_word(const Line *line, unsigned i, const char *word) {
   return false;
 }
 
+/* Whether the symbol at `i` is a part of a token: the `.` of `Color.Red` or `2.5`, a
+ * `?hole`, or the sign of an exponent. */
+static bool is_in_a_token(const Line *line, unsigned i) {
+  if (operator_end(line, i) != i + 1) return false;
+  int32_t c = line->at[i], next = line->at[i + 1];
+  int32_t last = i > 0 ? line->at[i - 1] : 0;
+  return (c == '.' && is_word(last) && (is_upper(next) || is_digit(last))) ||
+         (c == '?' && is_word(next)) ||
+         (c == '-' && is_word(last) && is_digit(next));
+}
+
 /* What the operator at `i`, if it is `:` or `=`, makes of the line. */
 static Head head_of_operator(const Line *line, unsigned i) {
   if (operator_end(line, i) != i + 1) return NOT_A_HEAD;
@@ -204,19 +228,32 @@ static Head head_of_operator(const Line *line, unsigned i) {
   return NOT_A_HEAD;
 }
 
-/*
- * A line is a head when it opens with a name, then holds parameters or patterns
- * and a `:` or `=`, with no other operator outside brackets; or when it opens
- * with an operator and then has the `:` or `=` at once.
- */
-static Head head_of_line(const Line *line) {
+static bool is_reserved(const Line *line, unsigned from, unsigned to) {
   static const char *const KEYWORDS[] = {
       "if",       "then",   "else",   "when",    "is",     "as",
       "type",     "interface", "instance", "infix", "infixl", "infixr",
       "postfix",  "module", "use",    "use!",    "expect", "dbg",
       "crash!!",  "forall",
   };
+  for (unsigned k = 0; k < sizeof KEYWORDS / sizeof *KEYWORDS; k++) {
+    if (is_the_word(line, from, to, KEYWORDS[k])) return true;
+  }
+  return false;
+}
 
+/* After a character literal, whose content is neither bracket nor operator. */
+static unsigned character_end(const Line *line, unsigned i) {
+  i += line->at[i + 1] == '\\' ? 3 : 2;
+  while (line->at[i] && line->at[i] != '\'') i++;
+  return line->at[i] ? i + 1 : i;
+}
+
+/*
+ * A line is a head when it opens with a name, then holds parameters or patterns
+ * and a `:` or `=`, with no other operator outside brackets; or when it opens
+ * with an operator and then has the `:` or `=` at once.
+ */
+static Head head_of_line(const Line *line) {
   if (is_symbol(line->at[0])) {
     unsigned end = operator_end(line, 0);
     if (end == 1 && is_among(line->at[0], "=:|")) return NOT_A_HEAD;
@@ -226,9 +263,7 @@ static Head head_of_line(const Line *line) {
   if (!is_lower(line->at[0])) return NOT_A_HEAD;
 
   unsigned i = word_end(line, 0);
-  for (unsigned k = 0; k < sizeof KEYWORDS / sizeof *KEYWORDS; k++) {
-    if (is_the_word(line, 0, i, KEYWORDS[k])) return NOT_A_HEAD;
-  }
+  if (is_reserved(line, 0, i)) return NOT_A_HEAD;
 
   int depth = 0;
   while (line->at[i]) {
@@ -236,10 +271,7 @@ static Head head_of_line(const Line *line) {
     if (c == '"' || is_comment(line, i)) return NOT_A_HEAD;
 
     if (c == '\'' && line->at[i + 1]) {
-      /* A character literal: its content is neither bracket nor operator. */
-      i += line->at[i + 1] == '\\' ? 3 : 2;
-      while (line->at[i] && line->at[i] != '\'') i++;
-      if (line->at[i]) i++;
+      i = character_end(line, i);
     } else if (is_word(c)) {
       i = word_end(line, i);
     } else if (c == '(' || c == '[' || c == '{') {
@@ -249,7 +281,7 @@ static Head head_of_line(const Line *line) {
       if (--depth < 0) return NOT_A_HEAD;
       i++;
     } else if (is_symbol(c)) {
-      if (depth == 0) return head_of_operator(line, i);
+      if (depth == 0 && !is_in_a_token(line, i)) return head_of_operator(line, i);
       i = operator_end(line, i);
     } else {
       i++;
@@ -257,6 +289,94 @@ static Head head_of_line(const Line *line) {
   }
 
   return NOT_A_HEAD;
+}
+
+/* What the first tokens of a line are, up to the symbol that ends a pattern. */
+static Opening opening_of_line(const Line *line) {
+  bool has_token = false, has_operator = false;
+  int depth = 0;
+
+  for (unsigned i = 0; line->at[i];) {
+    int32_t c = line->at[i];
+    unsigned from = i;
+
+    if (is_space(c)) {
+      i++;
+      continue;
+    }
+    if (starts_with(line, i, "--")) break;
+    if (starts_with(line, i, "{-")) return NO_PATTERN;
+
+    if (c == '"') {
+      for (i++; line->at[i] && line->at[i] != '"'; i++) {
+        if (line->at[i] == '\\' && line->at[i + 1]) i++;
+      }
+      if (!line->at[i++]) return NO_PATTERN;
+    } else if (c == '\'' && line->at[i + 1]) {
+      i = character_end(line, i);
+    } else if (is_word(c)) {
+      i = word_end(line, i);
+      if (is_reserved(line, from, i) && !is_the_word(line, from, i, "as")) {
+        return NO_PATTERN;
+      }
+    } else if (is_among(c, "([{")) {
+      depth++;
+      i++;
+    } else if (is_among(c, ")]}")) {
+      if (--depth < 0) return NO_PATTERN;
+      i++;
+    } else if (is_symbol(c)) {
+      i = operator_end(line, i);
+      if (depth > 0) continue;
+
+      bool is_single = i == from + 1;
+      bool is_sign = is_single && c == '-' && has_token && is_digit(line->at[i]);
+      if (!is_sign && !is_in_a_token(line, from)) {
+        bool is_arrow = (is_single && c == 0x2192 /* → */) ||
+                        (i == from + 2 && starts_with(line, from, "->"));
+        if (!has_token) return NO_PATTERN;
+        if (is_single && c == '=') return has_operator ? EQUATION : BINDING;
+        if (has_operator) return NO_PATTERN;
+        if (is_arrow || (is_single && c == '|')) return BRANCH;
+        has_operator = true;
+        has_token = false;
+        continue;
+      }
+    } else {
+      if (depth == 0) return NO_PATTERN;
+      i++;
+    }
+    has_token = true;
+  }
+
+  return depth == 0 && has_token && !has_operator ? PATTERN_ALONE : NO_PATTERN;
+}
+
+/* The same, where a pattern alone on its line at `column` is a branch if the next lines
+ * are patterns too, up to a branch or to a guard, which is indented deeper. */
+static Opening read_opening(TSLexer *lexer, Line *line, uint32_t column) {
+  Opening opening = opening_of_line(line);
+
+  for (int k = 0; opening == PATTERN_ALONE && k < MAX_PATTERN_LINES; k++) {
+    while (!lexer->eof(lexer) && lexer->lookahead != '\n') advance(lexer);
+    uint32_t indent = 0;
+    for (; is_space(lexer->lookahead); advance(lexer)) {
+      indent = lexer->lookahead == '\n' ? 0 : indent + 1;
+    }
+    line->length = 0;
+    read_line(lexer, line);
+
+    if (starts_with(line, 0, "--")) continue;
+    if (indent < column) return NO_PATTERN;
+    if (indent > column) {
+      return line->at[0] == '|' && operator_end(line, 0) == 1 ? BRANCH
+                                                             : NO_PATTERN;
+    }
+    opening = head_of_line(line) == NOT_A_HEAD ? opening_of_line(line) : NO_PATTERN;
+    if (opening != PATTERN_ALONE && opening != BRANCH) return NO_PATTERN;
+  }
+
+  return opening == PATTERN_ALONE ? NO_PATTERN : opening;
 }
 
 /* The end of the name, word or operator, that opens a line. */
@@ -768,9 +888,11 @@ static bool scan(Scanner *scanner, TSLexer *lexer, const bool *valid) {
     return emit(lexer, valid, closing);
   }
 
+  /* In a pattern, a name is a new variable. */
   bool may_be_recursive = valid[RECURSIVE_START] &&
                           scanner->definition_count > 0 &&
-                          (is_lower(first) || is_symbol(first));
+                          ((is_lower(first) && !valid[IN_PATTERN]) ||
+                           is_symbol(first));
   bool may_be_variable = valid[INTERFACE_VARIABLE_START] &&
                          scanner->interface_variable_count > 0 &&
                          is_lower(first);
@@ -794,6 +916,7 @@ static bool scan(Scanner *scanner, TSLexer *lexer, const bool *valid) {
 
   enum TokenType keyword;
   bool is_keyword = keyword_of_line(&line, column, &keyword);
+  bool is_recursion = false;
   Head head = is_keyword ? NOT_A_HEAD : head_of_line(&line);
 
   /* Column 0 opens an item, unless that has just been said. */
@@ -803,11 +926,16 @@ static bool scan(Scanner *scanner, TSLexer *lexer, const bool *valid) {
     if (is_keyword && (keyword == HEADER_START || keyword == PHANTOM_START)) {
       return emit(lexer, valid, keyword);
     }
-    if (head == DEFINITION_HEAD) open_definition(scanner, &line, 0);
+    if (head == SIGNATURE_HEAD) return emit(lexer, valid, SIGNATURE_START);
+    if (head == DEFINITION_HEAD) {
+      open_definition(scanner, &line, 0);
+      return emit(lexer, valid, DEFINITION_START);
+    }
+    Opening opening = is_keyword ? NO_PATTERN : read_opening(lexer, &line, column);
     return emit(lexer, valid,
-                head == SIGNATURE_HEAD    ? SIGNATURE_START
-                : head == DEFINITION_HEAD ? DEFINITION_START
-                                          : ITEM_START);
+                opening == NO_PATTERN ? ITEM_START
+                : opening == EQUATION ? EQUATION_ITEM_START
+                                      : PATTERN_ITEM_START);
   }
 
   if (is_keyword) return emit(lexer, valid, keyword);
@@ -828,8 +956,19 @@ static bool scan(Scanner *scanner, TSLexer *lexer, const bool *valid) {
   if (may_be_variable && is_interface_variable(scanner, &line)) {
     return emit(lexer, valid, INTERFACE_VARIABLE_START);
   }
-  return may_be_recursive && is_recursive(scanner, &line) &&
-         emit(lexer, valid, RECURSIVE_START);
+  if (may_be_recursive && is_recursive(scanner, &line)) {
+    is_recursion = true;
+  }
+  if (head == NOT_A_HEAD && valid[PATTERN_START]) {
+    Opening opening = read_opening(lexer, &line, column);
+    if (opening == EQUATION && valid[EQUATION_START]) {
+      return emit(lexer, valid, EQUATION_START);
+    }
+    if (opening == BRANCH || opening == BINDING) {
+      return emit(lexer, valid, PATTERN_START);
+    }
+  }
+  return is_recursion && emit(lexer, valid, RECURSIVE_START);
 }
 
 void *tree_sitter_lamb_external_scanner_create(void) {

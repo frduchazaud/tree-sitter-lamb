@@ -44,6 +44,8 @@ typedef struct {
   uint8_t marks;
   bool is_title;
   bool is_in_list;
+  /* In the braces that follow a directive, up to the first `}` or empty line. */
+  bool is_in_record;
   uint8_t table;
   /* The class of the last character. */
   uint8_t last;
@@ -399,7 +401,28 @@ static enum TokenType scan_directive(Reader *r) {
   while (is_ascii_letter(peek(r))) read_char(r);
   end_token(r);
   r->doc->last = WORD;
+
+  r->doc->is_in_record = false;
+  read_run(r, ' ');
+  if (peek(r) == '{') {
+    read_char(r);
+    r->doc->is_in_record = r->depth == r->doc->depth && peek(r) != '-';
+  }
   return DIRECTIVE;
+}
+
+/* A word in the record of a directive: the name of a field if `=` follows, or text. */
+static enum TokenType scan_word(Reader *r) {
+  while (is_ascii_letter(peek(r)) || is_ascii_digit(peek(r)) || peek(r) == '_') {
+    read_char(r);
+  }
+  end_token(r);
+  r->doc->last = WORD;
+
+  read_run(r, ' ');
+  if (peek(r) != '=') return text_token(r->doc);
+  read_char(r);
+  return peek(r) == '=' ? text_token(r->doc) : DOC_FIELD;
 }
 
 /* Whether the rest of the line, after its first `|`, is the header of a table: the rule
@@ -436,11 +459,13 @@ static bool scan_line_start(Reader *r, enum TokenType *token, bool *has_text) {
   doc->table = NO_TABLE;
   if (is_line_end(r)) {
     doc->marks = 0;
+    doc->is_in_record = false;
     return false;
   }
   if (c == '-' && doc->is_block) {
     read_char(r);
     if (r->has_ended) return false;
+    if (r->depth < doc->depth) doc->is_in_record = false;
   }
   if (indent == 0) doc->is_in_list = false;
 
@@ -540,7 +565,8 @@ static enum TokenType scan_text(Reader *r) {
 
     end_token(r);
     int32_t c = peek(r);
-    bool is_mark = is_one_of(c, "`*_[") || (c == '|' && doc->table != NO_TABLE) ||
+    bool is_word = doc->is_in_record && c >= 'a' && c <= 'z' && doc->last != WORD;
+    bool is_mark = is_word || is_one_of(c, "`*_[") || (c == '|' && doc->table != NO_TABLE) ||
                    (c == 'h' && doc->last != WORD) ||
                    (c == '@' && doc->last != WORD && doc->last != BACKQUOTE);
 
@@ -556,6 +582,7 @@ static enum TokenType scan_text(Reader *r) {
       return DOC_MARGIN;
     }
     if (c == 0) return DOC_COMMENT_END;
+    if (is_word) return scan_word(r);
     if (is_mark) {
       switch (c) {
         case '`': return scan_backquotes(r, false, 0);
@@ -574,6 +601,7 @@ static enum TokenType scan_text(Reader *r) {
 
     read_char(r);
     if (r->has_ended) continue;
+    if (c == '}' || r->depth < doc->depth) doc->is_in_record = false;
     if (c == '\\' && is_escapable(peek(r))) {
       if (has_text) return text_token(doc);
       end_token(r);

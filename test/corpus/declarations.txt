@@ -22,7 +22,7 @@ mul x = x
     (doc_comment)
     (definition
       (definition_name)
-      (identifier)
+      (pattern_variable)
       (nested_definition
         (definition_name)
         (identifier))
@@ -33,7 +33,7 @@ mul x = x
       (type))
     (definition
       (definition_name)
-      (identifier)
+      (pattern_variable)
       (identifier))))
 
 ==================
@@ -63,9 +63,9 @@ infixr 5 && "and"
     (definition
       (definition_name)
       (cases)
-      (identifier)
+      (pattern_variable)
       (recursive_name)
-      (identifier)
+      (pattern_variable)
       (identifier)))
   (value_declaration
     (signature
@@ -233,6 +233,8 @@ Rows and phantom members
 
 f : T.[ A Int | B ] -> [ ..r | C ] -> File **.Open -> *F*.Open
 
+g : [ | A ] -> []
+
 ---
 
 (source_file
@@ -242,14 +244,20 @@ f : T.[ A Int | B ] -> [ ..r | C ] -> File **.Open -> *F*.Open
       (qualified_type
         (type)
         (row_type
-          (constructor)
-          (type)
-          (constructor)))
+          (variant
+            (constructor)
+            (type))
+          (bar)
+          (variant
+            (constructor))))
       (operator)
       (row_type
-        (operator)
-        (type_variable)
-        (constructor))
+        (variant
+          (operator)
+          (type_variable))
+        (bar)
+        (variant
+          (constructor)))
       (operator)
       (type)
       (phantom_member
@@ -257,7 +265,16 @@ f : T.[ A Int | B ] -> [ ..r | C ] -> File **.Open -> *F*.Open
       (operator)
       (type)
       (phantom_member
-        (constructor)))))
+        (constructor))))
+  (value_declaration
+    (signature
+      (definition_name)
+      (row_type
+        (bar)
+        (variant
+          (constructor)))
+      (operator)
+      (row_type))))
 
 ==================
 Phantom family
@@ -317,7 +334,7 @@ after = 1
       (interface_variable))
     (nested_definition
       (definition_name)
-      (identifier)
+      (pattern_variable)
       (identifier)
       (operator)
       (identifier))
@@ -360,8 +377,8 @@ instance Functor (Res err) =
         (type_variable)))
     (nested_definition
       (definition_name)
-      (identifier)
-      (identifier)
+      (pattern_variable)
+      (pattern_variable)
       (identifier))))
 
 ==================
@@ -421,9 +438,9 @@ other = len
     (definition
       (definition_name)
       (cases)
-      (identifier)
+      (pattern_variable)
       (recursive_name)
-      (identifier)
+      (pattern_variable)
       (constructor)
       (identifier)
       (parenthesized
@@ -433,7 +450,7 @@ other = len
   (value_declaration
     (definition
       (definition_name)
-      (identifier)
+      (pattern_variable)
       (number)
       (operator)
       (recursive_name)
@@ -471,7 +488,7 @@ f x =
   (value_declaration
     (definition
       (definition_name)
-      (identifier)
+      (pattern_variable)
       (nested_signature
         (definition_name)
         (type)
@@ -479,7 +496,7 @@ f x =
         (type))
       (nested_definition
         (definition_name)
-        (identifier)
+        (pattern_variable)
         (recursive_name)
         (parenthesized
           (identifier)
@@ -513,7 +530,7 @@ area = \cases\
         (definition_name)
         (parenthesized
           (constructor)
-          (identifier))
+          (pattern_variable))
         (recursive_name)
         (identifier))
       (nested_definition
@@ -521,7 +538,7 @@ area = \cases\
         (parenthesized
           (constructor)
           (record
-            (identifier)))
+            (pattern_variable)))
         (identifier)))))
 
 ==================
@@ -537,7 +554,7 @@ f x = x
   (value_declaration
     (definition
       (definition_name)
-      (identifier)
+      (pattern_variable)
       (identifier)
       (deprecation
         (keyword)
@@ -636,8 +653,11 @@ type T = A (Int, Str) | B
       (type_variable)
       (operator)
       (row_type
-        (constructor)
-        (constructor))
+        (variant
+          (constructor))
+        (bar)
+        (variant
+          (constructor)))
       (parenthesized_type
         (type)
         (type_variable))

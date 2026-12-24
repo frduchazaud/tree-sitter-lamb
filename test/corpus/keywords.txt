@@ -12,11 +12,11 @@ f x =
   (value_declaration
     (definition
       (definition_name)
-      (identifier)
+      (pattern_variable)
       (identifier)
       (constructor)
-      (identifier)
-      (identifier)
+      (pattern_variable)
+      (pattern_variable)
       (operator)
       (identifier)
       (identifier)
@@ -38,7 +38,7 @@ law "l" ∀ x. x ==> x
   (value_declaration
     (definition
       (definition_name)
-      (identifier)
+      (pattern_variable)
       (keyword)
       (recursive_name)
       (identifier)
@@ -69,9 +69,9 @@ law = 1
   (value_declaration
     (definition
       (definition_name)
-      (identifier)
-      (identifier)
-      (identifier)
+      (pattern_variable)
+      (pattern_variable)
+      (pattern_variable)
       (identifier)
       (identifier)
       (identifier)

@@ -30,18 +30,28 @@ Expressions are not modelled: they are a flat sequence of tokens, because their 
 still moves. So there is no `when` or `if` node, and a type is told from a tag by its
 place, not by its declaration.
 
+Patterns are the exception: a name that a pattern binds is a `pattern_variable`, in the
+parameters of a definition or of a lambda, after `is`, at the start of a branch, in an
+equation and in `(a, b) = pair`. Its uses are ordinary names. In `->{Console, Exn Str}` the
+name of each effect is an `effect_name`, and the other types are `effect_argument` and
+`effect_variable` at any depth.
+
 `src/scanner.c` reads ahead on the line for what a context-free rule cannot see:
 where items start, which names are defined, which type variables come from the head of
 the interface (`interface_variable`), comments, which nest, string contents, and the words
 that are keywords in one position only (`law`, `derive`, `deprecated`, `app`, `platform`,
-`phantom`, `handle … with`).
+`phantom`, `handle … with`). It reads the next lines too where a pattern stands alone on its
+own: it opens a branch if they are patterns up to a `->` or to a deeper line that starts with
+`|`, a guard.
 
 `src/doc_comment.h` reads the Markdown of doc comments. Its nodes say how a text looks
-(`doc_title`, `doc_strong`, `doc_mark`, `list_marker`, `link_text`), not how it is built. The
-code is in the `code_text` nodes of a `code`, cut at the `\` of each `\|` of a table, and in the
-`code_line` nodes of a `code_block`, one for each line: give them back to this grammar with an
-injection, those of one parent as one text. The column of
-a line is then counted from the start of its `code_line`.
+(`doc_title`, `doc_strong`, `doc_mark`, `list_marker`, `link_text`), not how it is built.
+`doc_field` is a name in the record that follows a `directive`.
+
+The code is in the `code_text` nodes of a `code`, cut at the `\` of each `\|` of a table, and
+in the `code_line` nodes of a `code_block`, one for each line: give them back to this grammar
+with an injection, those of one parent as one text. The column of a line is then counted from
+the start of its `code_line`.
 
 ## Development
 

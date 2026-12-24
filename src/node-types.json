@@ -110,6 +110,10 @@
           "named": true
         },
         {
+          "type": "doc_field",
+          "named": true
+        },
+        {
           "type": "doc_mark",
           "named": true
         },
@@ -304,6 +308,10 @@
           "named": true
         },
         {
+          "type": "pattern_variable",
+          "named": true
+        },
+        {
           "type": "qualified_name",
           "named": true
         },
@@ -422,6 +430,10 @@
           "named": true
         },
         {
+          "type": "pattern_variable",
+          "named": true
+        },
+        {
           "type": "phantom_member",
           "named": true
         },
@@ -497,6 +509,10 @@
           "named": true
         },
         {
+          "type": "doc_field",
+          "named": true
+        },
+        {
           "type": "doc_mark",
           "named": true
         },
@@ -544,7 +560,19 @@
       "required": true,
       "types": [
         {
+          "type": "effect_argument",
+          "named": true
+        },
+        {
           "type": "effect_arrow",
+          "named": true
+        },
+        {
+          "type": "effect_name",
+          "named": true
+        },
+        {
+          "type": "effect_variable",
           "named": true
         },
         {
@@ -581,14 +609,6 @@
         },
         {
           "type": "row_type",
-          "named": true
-        },
-        {
-          "type": "type",
-          "named": true
-        },
-        {
-          "type": "type_variable",
           "named": true
         },
         {
@@ -675,6 +695,10 @@
         },
         {
           "type": "parenthesized",
+          "named": true
+        },
+        {
+          "type": "pattern_variable",
           "named": true
         },
         {
@@ -940,6 +964,10 @@
           "named": true
         },
         {
+          "type": "pattern_variable",
+          "named": true
+        },
+        {
           "type": "qualified_name",
           "named": true
         },
@@ -1125,6 +1153,10 @@
           "named": true
         },
         {
+          "type": "pattern_variable",
+          "named": true
+        },
+        {
           "type": "phantom_member",
           "named": true
         },
@@ -1299,6 +1331,10 @@
           "named": true
         },
         {
+          "type": "pattern_variable",
+          "named": true
+        },
+        {
           "type": "qualified_name",
           "named": true
         },
@@ -1379,6 +1415,10 @@
         },
         {
           "type": "parenthesized",
+          "named": true
+        },
+        {
+          "type": "pattern_variable",
           "named": true
         },
         {
@@ -1481,6 +1521,10 @@
         },
         {
           "type": "parenthesized",
+          "named": true
+        },
+        {
+          "type": "pattern_variable",
           "named": true
         },
         {
@@ -1680,6 +1724,10 @@
           "named": true
         },
         {
+          "type": "pattern_variable",
+          "named": true
+        },
+        {
           "type": "qualified_name",
           "named": true
         },
@@ -1763,6 +1811,10 @@
           "named": true
         },
         {
+          "type": "pattern_variable",
+          "named": true
+        },
+        {
           "type": "qualified_name",
           "named": true
         },
@@ -1802,7 +1854,15 @@
       "required": false,
       "types": [
         {
+          "type": "effect_argument",
+          "named": true
+        },
+        {
           "type": "effect_arrow",
+          "named": true
+        },
+        {
+          "type": "effect_variable",
           "named": true
         },
         {
@@ -1855,6 +1915,21 @@
         },
         {
           "type": "wildcard",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
+    "type": "pattern_variable",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": false,
+      "required": false,
+      "types": [
+        {
+          "type": "effect_suffix",
           "named": true
         }
       ]
@@ -1952,6 +2027,10 @@
         "required": true,
         "types": [
           {
+            "type": "effect_argument",
+            "named": true
+          },
+          {
             "type": "type",
             "named": true
           }
@@ -1962,6 +2041,14 @@
       "multiple": false,
       "required": true,
       "types": [
+        {
+          "type": "effect_argument",
+          "named": true
+        },
+        {
+          "type": "effect_name",
+          "named": true
+        },
         {
           "type": "qualified_type",
           "named": true
@@ -2038,6 +2125,10 @@
           "named": true
         },
         {
+          "type": "pattern_variable",
+          "named": true
+        },
+        {
           "type": "qualified_name",
           "named": true
         },
@@ -2077,7 +2168,15 @@
       "required": false,
       "types": [
         {
+          "type": "effect_argument",
+          "named": true
+        },
+        {
           "type": "effect_arrow",
+          "named": true
+        },
+        {
+          "type": "effect_variable",
           "named": true
         },
         {
@@ -2163,63 +2262,11 @@
       "required": false,
       "types": [
         {
-          "type": "constructor",
+          "type": "bar",
           "named": true
         },
         {
-          "type": "effect_arrow",
-          "named": true
-        },
-        {
-          "type": "interface_list",
-          "named": true
-        },
-        {
-          "type": "interface_variable",
-          "named": true
-        },
-        {
-          "type": "keyword",
-          "named": true
-        },
-        {
-          "type": "operator",
-          "named": true
-        },
-        {
-          "type": "parenthesized_type",
-          "named": true
-        },
-        {
-          "type": "phantom_member",
-          "named": true
-        },
-        {
-          "type": "qualified_type",
-          "named": true
-        },
-        {
-          "type": "record_type",
-          "named": true
-        },
-        {
-          "type": "row_type",
-          "named": true
-        },
-        {
-          "type": "type",
-          "named": true
-        },
-        {
-          "type": "type_variable",
-          "named": true
-        },
-        {
-          "type": "typed_hole",
-          "named": true
-        },
-        {
-          "type": "wildcard",
+          "type": "variant",
           "named": true
         }
       ]
@@ -2389,6 +2436,10 @@
         },
         {
           "type": "parenthesized",
+          "named": true
+        },
+        {
+          "type": "pattern_variable",
           "named": true
         },
         {
@@ -2661,7 +2712,15 @@
           "named": true
         },
         {
+          "type": "effect_argument",
+          "named": true
+        },
+        {
           "type": "effect_arrow",
+          "named": true
+        },
+        {
+          "type": "effect_variable",
           "named": true
         },
         {
@@ -2776,6 +2835,10 @@
     "named": false
   },
   {
+    "type": "\\",
+    "named": false
+  },
+  {
     "type": "\\u",
     "named": false
   },
@@ -2790,6 +2853,10 @@
   {
     "type": "as",
     "named": false
+  },
+  {
+    "type": "bar",
+    "named": true
   },
   {
     "type": "cases",
@@ -2840,6 +2907,10 @@
     "named": true
   },
   {
+    "type": "doc_field",
+    "named": true
+  },
+  {
     "type": "doc_margin",
     "named": true
   },
@@ -2872,7 +2943,19 @@
     "named": true
   },
   {
+    "type": "effect_argument",
+    "named": true
+  },
+  {
+    "type": "effect_name",
+    "named": true
+  },
+  {
     "type": "effect_suffix",
+    "named": true
+  },
+  {
+    "type": "effect_variable",
     "named": true
   },
   {

@@ -1,0 +1,267 @@
+==================
+Parameters are variables of a pattern
+==================
+
+stop! n level! { name, age = years } (a, _) = n + a
+
+pick (x : Int, Color.Red) [ y, ..more ] 0x1F = ?hole
+
+---
+
+(source_file
+  (value_declaration
+    (definition
+      (definition_name
+        (effect_suffix))
+      (pattern_variable)
+      (pattern_variable
+        (effect_suffix))
+      (record
+        (pattern_variable)
+        (field
+          (field_name))
+        (pattern_variable))
+      (parenthesized
+        (pattern_variable)
+        (wildcard))
+      (identifier)
+      (operator)
+      (identifier)))
+  (value_declaration
+    (definition
+      (definition_name)
+      (parenthesized
+        (pattern_variable)
+        (annotation
+          (type))
+        (qualified_name
+          (type)
+          (constructor)))
+      (list
+        (pattern_variable)
+        (operator)
+        (pattern_variable))
+      (number
+        (number_prefix))
+      (typed_hole))))
+
+==================
+Branches, guards, and patterns that share a branch
+==================
+
+f x =
+    when x is
+        Low | x > 0 -> x
+            | otherwise -> 1
+
+        High a
+        -- Two patterns, one result.
+        Fixed b
+            | b == 1 -> a
+
+        M.Tag u as v -> u
+
+---
+
+(source_file
+  (value_declaration
+    (definition
+      (definition_name)
+      (pattern_variable)
+      (identifier)
+      (constructor)
+      (identifier)
+      (operator)
+      (number)
+      (operator)
+      (identifier)
+      (identifier)
+      (operator)
+      (number)
+      (constructor)
+      (pattern_variable)
+      (comment)
+      (constructor)
+      (pattern_variable)
+      (identifier)
+      (operator)
+      (number)
+      (operator)
+      (identifier)
+      (qualified_name
+        (type)
+        (constructor))
+      (pattern_variable)
+      (pattern_variable)
+      (operator)
+      (identifier))))
+
+==================
+A line that only looks like a pattern
+==================
+
+f x =
+    g x
+    x
+
+h y =
+    foo
+        y
+
+---
+
+(source_file
+  (value_declaration
+    (definition
+      (definition_name)
+      (pattern_variable)
+      (identifier)
+      (identifier)
+      (identifier)))
+  (value_declaration
+    (definition
+      (definition_name)
+      (pattern_variable)
+      (identifier)
+      (identifier))))
+
+==================
+Equations of an operator
+==================
+
+&& = \cases\
+    True && y = y
+    x && _ =
+        z = 3
+        (p, q) = x
+        False
+
+---
+
+(source_file
+  (value_declaration
+    (definition
+      (definition_name)
+      (cases)
+      (constructor)
+      (recursive_name)
+      (pattern_variable)
+      (identifier)
+      (pattern_variable)
+      (recursive_name)
+      (wildcard)
+      (nested_definition
+        (definition_name)
+        (number))
+      (parenthesized
+        (pattern_variable)
+        (pattern_variable))
+      (identifier)
+      (constructor))))
+
+==================
+Patterns in an expression
+==================
+
+f = \x (Just y) -> if g x is Ok w && w > 2 then w else y
+
+(first, second) = pair
+
+---
+
+(source_file
+  (value_declaration
+    (definition
+      (definition_name)
+      (pattern_variable)
+      (parenthesized
+        (constructor)
+        (pattern_variable))
+      (operator)
+      (identifier)
+      (identifier)
+      (constructor)
+      (pattern_variable)
+      (operator)
+      (identifier)
+      (operator)
+      (number)
+      (identifier)
+      (identifier)))
+  (other_item
+    (parenthesized
+      (pattern_variable)
+      (pattern_variable))
+    (identifier)))
+
+==================
+The names of effects
+==================
+
+f! : a ->{Console, Exn Str} (b ->{Net.Http, ..e} {}) ->{} Str
+
+---
+
+(source_file
+  (value_declaration
+    (signature
+      (definition_name
+        (effect_suffix))
+      (type_variable)
+      (effect_arrow
+        (operator)
+        (effect_name)
+        (effect_name)
+        (effect_argument))
+      (parenthesized_type
+        (type_variable)
+        (effect_arrow
+          (operator)
+          (qualified_type
+            (type)
+            (effect_name))
+          (operator)
+          (effect_variable))
+        (record_type))
+      (effect_arrow
+        (operator))
+      (type))))
+
+==================
+The types of an effect row, at any depth
+==================
+
+f! : List a ->{Exn (List [ A Int | B ], Net.Conn), State { n : Int }, ..e} Str
+
+---
+
+(source_file
+  (value_declaration
+    (signature
+      (definition_name
+        (effect_suffix))
+      (type)
+      (type_variable)
+      (effect_arrow
+        (operator)
+        (effect_name)
+        (parenthesized_type
+          (effect_argument)
+          (row_type
+            (variant
+              (constructor)
+              (effect_argument))
+            (bar)
+            (variant
+              (constructor)))
+          (qualified_type
+            (effect_argument)
+            (effect_argument)))
+        (effect_name)
+        (record_type
+          (field_type
+            (field_name))
+          (effect_argument))
+        (operator)
+        (effect_variable))
+      (type))))

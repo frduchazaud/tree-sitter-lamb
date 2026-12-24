@@ -91,6 +91,7 @@ module.exports = grammar({
     $._doc_margin,
     $.list_marker,
     $.link_text,
+    $.doc_field,
     $.code_text,
     $._escape,
     $._fence_start,
@@ -108,6 +109,12 @@ module.exports = grammar({
     $._nested_definition_start,
     $._nested_definition_end,
     $._recursive_start,
+    $._pattern_start,
+    $._pattern_item_start,
+    $._equation_start,
+    $._equation_item_start,
+    // Never sent: it tells the scanner that a name here is a variable of a pattern.
+    $._in_pattern,
     $._interface_variable_start,
     $._keyword_start,
     $._deprecated_start,
@@ -177,6 +184,8 @@ module.exports = grammar({
         seq(
           $._definition_start,
           field('name', $._definition_name),
+          repeat($._pattern_token),
+          '=',
           repeat($._token),
           optional($.deprecation)
         )
@@ -275,7 +284,15 @@ module.exports = grammar({
 
     expect: ($) => prec(1, seq($._item_start, 'expect', repeat($._token))),
 
-    other_item: ($) => prec(-1, seq($._item_start, repeat1($._token))),
+    other_item: ($) =>
+      prec.right(
+        -1,
+        choice(
+          seq($._item_start, repeat1($._token)),
+          seq($._pattern_item_start, $._pattern_tokens, repeat($._token)),
+          seq($._equation_item_start, $._equation_head, repeat($._token))
+        )
+      ),
 
     deprecation: ($) =>
       seq(
@@ -317,7 +334,8 @@ module.exports = grammar({
         ',',
         ';',
         $.nested_signature,
-        $.nested_definition
+        $.nested_definition,
+        seq($._equation_start, $._equation_head)
       ),
 
     // Lasts until a line indented no deeper than the name.
@@ -336,6 +354,8 @@ module.exports = grammar({
       seq(
         $._nested_definition_start,
         field('name', $._definition_name),
+        repeat($._pattern_token),
+        '=',
         repeat($._token),
         $._nested_definition_end
       ),
@@ -343,6 +363,7 @@ module.exports = grammar({
     _inner_token: ($) =>
       choice(
         $._keyword,
+        $._pattern,
         $._contextual_keyword,
         attachable(
           $,
@@ -371,7 +392,6 @@ module.exports = grammar({
         'then',
         'else',
         'when',
-        'is',
         'as',
         'expect',
         'dbg',
@@ -379,6 +399,64 @@ module.exports = grammar({
         $._quantifier,
         $.cases
       ),
+
+    // --- Patterns
+    //
+    // Left of the `=` of a definition, between the `\` and the `->` of a lambda, after
+    // `is`, and at the start of a line that the scanner takes for a branch. A pattern lasts
+    // as long as its tokens do, so it is a sequence without a node: what counts is that a
+    // name in it is a `pattern_variable`.
+
+    _pattern: ($) =>
+      prec.right(
+        choice(
+          seq('is', repeat($._pattern_token)),
+          seq('\\', repeat($._pattern_token)),
+          seq($._pattern_start, $._pattern_tokens)
+        )
+      ),
+
+    // As many as there are: what follows could be read as one more, or as an expression.
+    _pattern_tokens: ($) => prec.right(repeat1($._pattern_token)),
+
+    // `x && y =`, in a `\cases\`.
+    _equation_head: ($) =>
+      seq(
+        repeat1($._pattern_token),
+        choice(
+          $.operator,
+          seq($._recursive_start, alias($.operator, $.recursive_name))
+        ),
+        repeat1($._pattern_token),
+        '='
+      ),
+
+    _pattern_token: ($) =>
+      choice(
+        $._in_pattern,
+        alias($._name, $.pattern_variable),
+        $.wildcard,
+        alias($.type_identifier, $.constructor),
+        $.qualified_name,
+        $.typed_hole,
+        $.number,
+        $.character,
+        $.string,
+        'as',
+        alias($._parenthesized_pattern, $.parenthesized),
+        alias($._list_pattern, $.list),
+        alias($._record_pattern, $.record)
+      ),
+
+    _parenthesized_pattern: ($) => bracketed($, '(', ')', $._inner_pattern),
+
+    _list_pattern: ($) => bracketed($, '[', ']', $._inner_pattern),
+
+    _record_pattern: ($) =>
+      bracketed($, '{', '}', choice($._inner_pattern, $.field)),
+
+    _inner_pattern: ($) =>
+      choice($._pattern_token, $.operator, '=', '|', ',', ';', $.annotation),
 
     // One keyword with two spellings.
     _quantifier: ($) => choice('forall', '∀'),
@@ -443,6 +521,11 @@ module.exports = grammar({
       choice(
         alias($.type_identifier, $.type),
         $.qualified_type,
+        $._other_type_token
+      ),
+
+    _other_type_token: ($) =>
+      choice(
         alias($.identifier, $.type_variable),
         $._interface_variable,
         $.wildcard,
@@ -465,8 +548,106 @@ module.exports = grammar({
       seq(
         alias('->', $.operator),
         token.immediate(prec(1, '{')),
-        repeat(choice($._type_token, '|', ',')),
+        optional($._effect),
+        repeat(seq(',', optional($._effect))),
         end($, '}')
+      ),
+
+    // `Exn Str`: the first type is the name of an effect, the others are its arguments. `..e`
+    // is a variable. A `|` is an error of the reader, kept inside: only `,` ends an effect.
+    _effect: ($) =>
+      prec.right(
+        choice(
+          seq(
+            repeat(choice($._other_argument_token, '|')),
+            $._effect_name,
+            repeat(choice($._argument_token, '|'))
+          ),
+          repeat1(choice($._other_argument_token, '|'))
+        )
+      ),
+
+    // The tokens of a type in an effect row. They are those of any type, but a query cannot
+    // tell how deep a node is, so the types have names of their own.
+    _argument_token: ($) =>
+      choice(
+        alias($.type_identifier, $.effect_argument),
+        alias($._qualified_argument, $.qualified_type),
+        $._other_argument_token
+      ),
+
+    _other_argument_token: ($) =>
+      choice(
+        alias($.identifier, $.effect_variable),
+        $._interface_variable,
+        $.wildcard,
+        $.typed_hole,
+        $.operator,
+        alias('->', $.operator),
+        $.effect_arrow,
+        $._quantifier,
+        $.phantom_member,
+        $._type_keyword,
+        '*',
+        alias($._parenthesized_argument, $.parenthesized_type),
+        alias($._row_argument, $.row_type),
+        alias($._record_argument, $.record_type)
+      ),
+
+    _qualified_argument: ($) =>
+      seq(
+        field('qualifier', alias($.type_identifier, $.effect_argument)),
+        alias($._qualifier_dot, '.'),
+        choice(
+          alias($.type_identifier, $.effect_argument),
+          alias($._qualified_argument, $.qualified_type),
+          alias($._row_argument, $.row_type)
+        )
+      ),
+
+    _parenthesized_argument: ($) =>
+      bracketed($, '(', ')', choice($._argument_token, '|', ',')),
+
+    _row_argument: ($) =>
+      seq(
+        '[',
+        optional(alias($._argument_variant, $.variant)),
+        repeat(
+          seq(alias('|', $.bar), optional(alias($._argument_variant, $.variant)))
+        ),
+        end($, ']')
+      ),
+
+    _argument_variant: ($) =>
+      prec.right(repeat1(choice($._argument_element, ','))),
+
+    _argument_element: ($) =>
+      prec.right(
+        choice(
+          seq($._row_tag, repeat($._argument_token)),
+          repeat1($._argument_token)
+        )
+      ),
+
+    _record_argument: ($) =>
+      bracketed(
+        $,
+        '{',
+        '}',
+        choice($._argument_token, '|', ',', $.field_type)
+      ),
+
+    _effect_name: ($) =>
+      choice(
+        alias($.type_identifier, $.effect_name),
+        alias($._qualified_effect, $.qualified_type)
+      ),
+
+    _qualified_effect: ($) =>
+      seq(
+        field('qualifier', alias($.type_identifier, $.type)),
+        alias($._qualifier_dot, '.'),
+        $._effect_name
       ),
 
     // `| (Eq a, Len a)`, after a type.
@@ -519,13 +700,18 @@ module.exports = grammar({
       bracketed($, '(', ')', choice($._type_token, '|', ',')),
 
     // `[ A Int | B ]`, `[ ..a | ..b ]`: a row of tags.
+    // The `|` has a name because an anchor of a query passes over a token without one: `[`
+    // would be next to the `A` of `[ | A ]`.
     row_type: ($) =>
       seq(
         '[',
-        optional($._row_element),
-        repeat(seq(choice('|', ','), optional($._row_element))),
+        optional(alias($._row_variant, $.variant)),
+        repeat(seq(alias('|', $.bar), optional(alias($._row_variant, $.variant)))),
         end($, ']')
       ),
+
+    // A `,` is an error of the reader, kept inside: only `|` and `]` end a variant.
+    _row_variant: ($) => prec.right(repeat1(choice($._row_element, ','))),
 
     _row_element: ($) =>
       prec.right(
@@ -665,6 +851,7 @@ module.exports = grammar({
         $.list_marker,
         $.link_text,
         $.directive,
+        $.doc_field,
         $.code,
         $.code_block
       ),
