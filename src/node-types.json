@@ -153,6 +153,26 @@
     }
   },
   {
+    "type": "bound_variable",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": false,
+      "required": false,
+      "types": [
+        {
+          "type": "effect_suffix",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
+    "type": "cases",
+    "named": true,
+    "fields": {}
+  },
+  {
     "type": "character",
     "named": true,
     "fields": {},
@@ -233,6 +253,81 @@
     }
   },
   {
+    "type": "constraint_list",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "effect_arrow",
+          "named": true
+        },
+        {
+          "type": "interface_list",
+          "named": true
+        },
+        {
+          "type": "interface_name",
+          "named": true
+        },
+        {
+          "type": "interface_variable",
+          "named": true
+        },
+        {
+          "type": "keyword",
+          "named": true
+        },
+        {
+          "type": "operator",
+          "named": true
+        },
+        {
+          "type": "parenthesized_type",
+          "named": true
+        },
+        {
+          "type": "phantom_member",
+          "named": true
+        },
+        {
+          "type": "qualified_type",
+          "named": true
+        },
+        {
+          "type": "record_type",
+          "named": true
+        },
+        {
+          "type": "row_type",
+          "named": true
+        },
+        {
+          "type": "separator",
+          "named": true
+        },
+        {
+          "type": "type",
+          "named": true
+        },
+        {
+          "type": "type_variable",
+          "named": true
+        },
+        {
+          "type": "typed_hole",
+          "named": true
+        },
+        {
+          "type": "wildcard",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
     "type": "definition",
     "named": true,
     "fields": {
@@ -251,6 +346,10 @@
       "multiple": true,
       "required": false,
       "types": [
+        {
+          "type": "bound_variable",
+          "named": true
+        },
         {
           "type": "cases",
           "named": true
@@ -296,11 +395,19 @@
           "named": true
         },
         {
+          "type": "nested_use",
+          "named": true
+        },
+        {
           "type": "number",
           "named": true
         },
         {
           "type": "operator",
+          "named": true
+        },
+        {
+          "type": "parameter",
           "named": true
         },
         {
@@ -362,6 +469,10 @@
       "required": true,
       "types": [
         {
+          "type": "bound_variable",
+          "named": true
+        },
+        {
           "type": "cases",
           "named": true
         },
@@ -414,11 +525,19 @@
           "named": true
         },
         {
+          "type": "nested_use",
+          "named": true
+        },
+        {
           "type": "number",
           "named": true
         },
         {
           "type": "operator",
+          "named": true
+        },
+        {
+          "type": "parameter",
           "named": true
         },
         {
@@ -612,6 +731,10 @@
           "named": true
         },
         {
+          "type": "separator",
+          "named": true
+        },
+        {
           "type": "typed_hole",
           "named": true
         },
@@ -645,6 +768,10 @@
       "multiple": true,
       "required": false,
       "types": [
+        {
+          "type": "bound_variable",
+          "named": true
+        },
         {
           "type": "cases",
           "named": true
@@ -686,11 +813,19 @@
           "named": true
         },
         {
+          "type": "nested_use",
+          "named": true
+        },
+        {
           "type": "number",
           "named": true
         },
         {
           "type": "operator",
+          "named": true
+        },
+        {
+          "type": "parameter",
           "named": true
         },
         {
@@ -801,6 +936,161 @@
     }
   },
   {
+    "type": "first_line",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "annotation",
+          "named": true
+        },
+        {
+          "type": "bound_variable",
+          "named": true
+        },
+        {
+          "type": "cases",
+          "named": true
+        },
+        {
+          "type": "character",
+          "named": true
+        },
+        {
+          "type": "constructor",
+          "named": true
+        },
+        {
+          "type": "effect_argument",
+          "named": true
+        },
+        {
+          "type": "effect_arrow",
+          "named": true
+        },
+        {
+          "type": "effect_suffix",
+          "named": true
+        },
+        {
+          "type": "effect_variable",
+          "named": true
+        },
+        {
+          "type": "field",
+          "named": true
+        },
+        {
+          "type": "field_access",
+          "named": true
+        },
+        {
+          "type": "field_type",
+          "named": true
+        },
+        {
+          "type": "identifier",
+          "named": true
+        },
+        {
+          "type": "interface_list",
+          "named": true
+        },
+        {
+          "type": "interface_name",
+          "named": true
+        },
+        {
+          "type": "interface_variable",
+          "named": true
+        },
+        {
+          "type": "keyword",
+          "named": true
+        },
+        {
+          "type": "list",
+          "named": true
+        },
+        {
+          "type": "number",
+          "named": true
+        },
+        {
+          "type": "operator",
+          "named": true
+        },
+        {
+          "type": "parameter",
+          "named": true
+        },
+        {
+          "type": "parenthesized",
+          "named": true
+        },
+        {
+          "type": "parenthesized_type",
+          "named": true
+        },
+        {
+          "type": "pattern_variable",
+          "named": true
+        },
+        {
+          "type": "phantom_member",
+          "named": true
+        },
+        {
+          "type": "qualified_name",
+          "named": true
+        },
+        {
+          "type": "qualified_type",
+          "named": true
+        },
+        {
+          "type": "record",
+          "named": true
+        },
+        {
+          "type": "record_type",
+          "named": true
+        },
+        {
+          "type": "recursive_name",
+          "named": true
+        },
+        {
+          "type": "row_type",
+          "named": true
+        },
+        {
+          "type": "string",
+          "named": true
+        },
+        {
+          "type": "type",
+          "named": true
+        },
+        {
+          "type": "type_variable",
+          "named": true
+        },
+        {
+          "type": "typed_hole",
+          "named": true
+        },
+        {
+          "type": "wildcard",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
     "type": "fixity_declaration",
     "named": true,
     "fields": {
@@ -848,6 +1138,14 @@
         },
         {
           "type": "list",
+          "named": true
+        },
+        {
+          "type": "module_alias",
+          "named": true
+        },
+        {
+          "type": "module_name",
           "named": true
         },
         {
@@ -912,6 +1210,10 @@
       "required": false,
       "types": [
         {
+          "type": "bound_variable",
+          "named": true
+        },
+        {
           "type": "cases",
           "named": true
         },
@@ -952,11 +1254,19 @@
           "named": true
         },
         {
+          "type": "nested_use",
+          "named": true
+        },
+        {
           "type": "number",
           "named": true
         },
         {
           "type": "operator",
+          "named": true
+        },
+        {
+          "type": "parameter",
           "named": true
         },
         {
@@ -1002,6 +1312,10 @@
       "multiple": true,
       "required": false,
       "types": [
+        {
+          "type": "constraint_list",
+          "named": true
+        },
         {
           "type": "effect_arrow",
           "named": true
@@ -1085,11 +1399,19 @@
       "required": false,
       "types": [
         {
+          "type": "bound_variable",
+          "named": true
+        },
+        {
           "type": "cases",
           "named": true
         },
         {
           "type": "character",
+          "named": true
+        },
+        {
+          "type": "constraint_list",
           "named": true
         },
         {
@@ -1137,11 +1459,19 @@
           "named": true
         },
         {
+          "type": "nested_use",
+          "named": true
+        },
+        {
           "type": "number",
           "named": true
         },
         {
           "type": "operator",
+          "named": true
+        },
+        {
+          "type": "parameter",
           "named": true
         },
         {
@@ -1220,6 +1550,10 @@
           "named": true
         },
         {
+          "type": "first_line",
+          "named": true
+        },
+        {
           "type": "interface_list",
           "named": true
         },
@@ -1233,6 +1567,10 @@
         },
         {
           "type": "keyword",
+          "named": true
+        },
+        {
+          "type": "next_line",
           "named": true
         },
         {
@@ -1287,6 +1625,10 @@
       "required": false,
       "types": [
         {
+          "type": "bound_variable",
+          "named": true
+        },
+        {
           "type": "cases",
           "named": true
         },
@@ -1324,6 +1666,10 @@
         },
         {
           "type": "operator",
+          "named": true
+        },
+        {
+          "type": "parameter",
           "named": true
         },
         {
@@ -1374,6 +1720,10 @@
           "named": true
         },
         {
+          "type": "bound_variable",
+          "named": true
+        },
+        {
           "type": "cases",
           "named": true
         },
@@ -1394,6 +1744,10 @@
           "named": true
         },
         {
+          "type": "first_line",
+          "named": true
+        },
+        {
           "type": "identifier",
           "named": true
         },
@@ -1406,11 +1760,19 @@
           "named": true
         },
         {
+          "type": "next_line",
+          "named": true
+        },
+        {
           "type": "number",
           "named": true
         },
         {
           "type": "operator",
+          "named": true
+        },
+        {
+          "type": "parameter",
           "named": true
         },
         {
@@ -1472,6 +1834,10 @@
       "required": false,
       "types": [
         {
+          "type": "bound_variable",
+          "named": true
+        },
+        {
           "type": "cases",
           "named": true
         },
@@ -1512,11 +1878,19 @@
           "named": true
         },
         {
+          "type": "nested_use",
+          "named": true
+        },
+        {
           "type": "number",
           "named": true
         },
         {
           "type": "operator",
+          "named": true
+        },
+        {
+          "type": "parameter",
           "named": true
         },
         {
@@ -1573,6 +1947,10 @@
       "multiple": true,
       "required": false,
       "types": [
+        {
+          "type": "constraint_list",
+          "named": true
+        },
         {
           "type": "effect_arrow",
           "named": true
@@ -1637,6 +2015,220 @@
     }
   },
   {
+    "type": "nested_use",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "identifier",
+          "named": true
+        },
+        {
+          "type": "keyword",
+          "named": true
+        },
+        {
+          "type": "list",
+          "named": true
+        },
+        {
+          "type": "module_alias",
+          "named": true
+        },
+        {
+          "type": "module_name",
+          "named": true
+        },
+        {
+          "type": "operator",
+          "named": true
+        },
+        {
+          "type": "parenthesized",
+          "named": true
+        },
+        {
+          "type": "record",
+          "named": true
+        },
+        {
+          "type": "string",
+          "named": true
+        },
+        {
+          "type": "type",
+          "named": true
+        },
+        {
+          "type": "wildcard",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
+    "type": "next_line",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": true,
+      "required": true,
+      "types": [
+        {
+          "type": "annotation",
+          "named": true
+        },
+        {
+          "type": "bound_variable",
+          "named": true
+        },
+        {
+          "type": "cases",
+          "named": true
+        },
+        {
+          "type": "character",
+          "named": true
+        },
+        {
+          "type": "constructor",
+          "named": true
+        },
+        {
+          "type": "effect_argument",
+          "named": true
+        },
+        {
+          "type": "effect_arrow",
+          "named": true
+        },
+        {
+          "type": "effect_suffix",
+          "named": true
+        },
+        {
+          "type": "effect_variable",
+          "named": true
+        },
+        {
+          "type": "field",
+          "named": true
+        },
+        {
+          "type": "field_access",
+          "named": true
+        },
+        {
+          "type": "field_type",
+          "named": true
+        },
+        {
+          "type": "identifier",
+          "named": true
+        },
+        {
+          "type": "interface_list",
+          "named": true
+        },
+        {
+          "type": "interface_name",
+          "named": true
+        },
+        {
+          "type": "interface_variable",
+          "named": true
+        },
+        {
+          "type": "keyword",
+          "named": true
+        },
+        {
+          "type": "list",
+          "named": true
+        },
+        {
+          "type": "number",
+          "named": true
+        },
+        {
+          "type": "operator",
+          "named": true
+        },
+        {
+          "type": "parameter",
+          "named": true
+        },
+        {
+          "type": "parenthesized",
+          "named": true
+        },
+        {
+          "type": "parenthesized_type",
+          "named": true
+        },
+        {
+          "type": "pattern_variable",
+          "named": true
+        },
+        {
+          "type": "phantom_member",
+          "named": true
+        },
+        {
+          "type": "qualified_name",
+          "named": true
+        },
+        {
+          "type": "qualified_type",
+          "named": true
+        },
+        {
+          "type": "record",
+          "named": true
+        },
+        {
+          "type": "record_type",
+          "named": true
+        },
+        {
+          "type": "recursive_name",
+          "named": true
+        },
+        {
+          "type": "row_type",
+          "named": true
+        },
+        {
+          "type": "separator",
+          "named": true
+        },
+        {
+          "type": "string",
+          "named": true
+        },
+        {
+          "type": "type",
+          "named": true
+        },
+        {
+          "type": "type_variable",
+          "named": true
+        },
+        {
+          "type": "typed_hole",
+          "named": true
+        },
+        {
+          "type": "wildcard",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
     "type": "number",
     "named": true,
     "fields": {},
@@ -1671,6 +2263,10 @@
       "multiple": true,
       "required": false,
       "types": [
+        {
+          "type": "bound_variable",
+          "named": true
+        },
         {
           "type": "cases",
           "named": true
@@ -1712,11 +2308,19 @@
           "named": true
         },
         {
+          "type": "nested_use",
+          "named": true
+        },
+        {
           "type": "number",
           "named": true
         },
         {
           "type": "operator",
+          "named": true
+        },
+        {
+          "type": "parameter",
           "named": true
         },
         {
@@ -1755,6 +2359,21 @@
     }
   },
   {
+    "type": "parameter",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": false,
+      "required": false,
+      "types": [
+        {
+          "type": "effect_suffix",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
     "type": "parenthesized",
     "named": true,
     "fields": {},
@@ -1764,6 +2383,10 @@
       "types": [
         {
           "type": "annotation",
+          "named": true
+        },
+        {
+          "type": "bound_variable",
           "named": true
         },
         {
@@ -1787,6 +2410,10 @@
           "named": true
         },
         {
+          "type": "first_line",
+          "named": true
+        },
+        {
           "type": "identifier",
           "named": true
         },
@@ -1799,11 +2426,19 @@
           "named": true
         },
         {
+          "type": "next_line",
+          "named": true
+        },
+        {
           "type": "number",
           "named": true
         },
         {
           "type": "operator",
+          "named": true
+        },
+        {
+          "type": "parameter",
           "named": true
         },
         {
@@ -1866,6 +2501,10 @@
           "named": true
         },
         {
+          "type": "first_line",
+          "named": true
+        },
+        {
           "type": "interface_list",
           "named": true
         },
@@ -1875,6 +2514,10 @@
         },
         {
           "type": "keyword",
+          "named": true
+        },
+        {
+          "type": "next_line",
           "named": true
         },
         {
@@ -1989,6 +2632,10 @@
         "required": true,
         "types": [
           {
+            "type": "module_alias",
+            "named": true
+          },
+          {
             "type": "type",
             "named": true
           }
@@ -2028,6 +2675,10 @@
         "types": [
           {
             "type": "effect_argument",
+            "named": true
+          },
+          {
+            "type": "module_alias",
             "named": true
           },
           {
@@ -2077,6 +2728,10 @@
           "named": true
         },
         {
+          "type": "bound_variable",
+          "named": true
+        },
+        {
           "type": "cases",
           "named": true
         },
@@ -2101,6 +2756,10 @@
           "named": true
         },
         {
+          "type": "first_line",
+          "named": true
+        },
+        {
           "type": "identifier",
           "named": true
         },
@@ -2113,11 +2772,19 @@
           "named": true
         },
         {
+          "type": "next_line",
+          "named": true
+        },
+        {
           "type": "number",
           "named": true
         },
         {
           "type": "operator",
+          "named": true
+        },
+        {
+          "type": "parameter",
           "named": true
         },
         {
@@ -2184,6 +2851,10 @@
           "named": true
         },
         {
+          "type": "first_line",
+          "named": true
+        },
+        {
           "type": "interface_list",
           "named": true
         },
@@ -2193,6 +2864,10 @@
         },
         {
           "type": "keyword",
+          "named": true
+        },
+        {
+          "type": "next_line",
           "named": true
         },
         {
@@ -2292,6 +2967,10 @@
       "required": false,
       "types": [
         {
+          "type": "constraint_list",
+          "named": true
+        },
+        {
           "type": "deprecation",
           "named": true
         },
@@ -2363,6 +3042,10 @@
       "required": false,
       "types": [
         {
+          "type": "bound_variable",
+          "named": true
+        },
+        {
           "type": "cases",
           "named": true
         },
@@ -2423,6 +3106,10 @@
           "named": true
         },
         {
+          "type": "nested_use",
+          "named": true
+        },
+        {
           "type": "number",
           "named": true
         },
@@ -2432,6 +3119,10 @@
         },
         {
           "type": "other_item",
+          "named": true
+        },
+        {
+          "type": "parameter",
           "named": true
         },
         {
@@ -2532,6 +3223,10 @@
       "required": false,
       "types": [
         {
+          "type": "constraint_list",
+          "named": true
+        },
+        {
           "type": "deprecation",
           "named": true
         },
@@ -2613,6 +3308,10 @@
       "multiple": true,
       "required": false,
       "types": [
+        {
+          "type": "constraint_list",
+          "named": true
+        },
         {
           "type": "deprecation",
           "named": true
@@ -2860,7 +3559,7 @@
   },
   {
     "type": "cases",
-    "named": true
+    "named": false
   },
   {
     "type": "code_line",
@@ -3039,6 +3738,14 @@
     "named": false
   },
   {
+    "type": "module_alias",
+    "named": true
+  },
+  {
+    "type": "module_name",
+    "named": true
+  },
+  {
     "type": "name",
     "named": false
   },
@@ -3055,6 +3762,10 @@
     "named": false
   },
   {
+    "type": "separator",
+    "named": true
+  },
+  {
     "type": "string_content",
     "named": true
   },
@@ -3068,11 +3779,11 @@
   },
   {
     "type": "type",
-    "named": true
+    "named": false
   },
   {
     "type": "type",
-    "named": false
+    "named": true
   },
   {
     "type": "type_variable",

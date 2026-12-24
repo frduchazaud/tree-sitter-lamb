@@ -23,8 +23,58 @@ const OPERATOR = /[!$%^&*+<>~\\/|=?#:.@→-]+/;
 /** The end of a bracket or a string, or where it should have ended. */
 const end = ($, close) => choice(close, $._unclosed);
 
-const bracketed = ($, open, close, content) =>
-  seq(open, repeat(content), end($, close));
+// A structure: a list, a record, a tuple, or one of their types or patterns. If a `,` opens
+// a line, as the formatter writes them, each line is a node, for the queries that pair a
+// bracket with the next `,`. `tokens` is a rule for what a line holds, and `line` one made by
+// `separated`.
+const structure = ($, open, close, tokens, line) =>
+  seq(
+    open,
+    choice(
+      optional(tokens),
+      seq(
+        optional(alias(tokens, $.first_line)),
+        repeat1(alias(line, $.next_line))
+      )
+    ),
+    end($, close)
+  );
+
+const separated = ($, tokens) =>
+  seq(alias($._leading_comma, $.separator), optional(tokens));
+
+// The tokens of a pattern, where a new name is a `variable`: a `parameter`, or a
+// `pattern_variable` that the scanner follows.
+const patternToken = ($, variable, { group, list, record }) =>
+  choice(
+    $._in_pattern,
+    variable,
+    $.wildcard,
+    alias($.type_identifier, $.constructor),
+    $.qualified_name,
+    $.typed_hole,
+    $.number,
+    $.character,
+    $.string,
+    $._as_name,
+    alias(group, $.parenthesized),
+    alias(list, $.list),
+    alias(record, $.record)
+  );
+
+// What the brackets of a pattern hold.
+const innerPattern = ($, token) =>
+  choice(token, $.operator, '=', '|', ',', ';', $.annotation, $._in_brackets);
+
+// What stands before a `.`: a `node`, or the name that `use … as` gives to a module.
+const qualifier = ($, node) =>
+  choice(
+    field('qualifier', alias($.type_identifier, node)),
+    seq(
+      $._alias_start,
+      field('qualifier', alias($.type_identifier, $.module_alias))
+    )
+  );
 
 // A number: its digits and its decimals, one of which may be missing, `1.` or `.5`,
 // then its exponent. `leading` is the point of a number that starts with it.
@@ -108,13 +158,25 @@ module.exports = grammar({
     $._nested_signature_end,
     $._nested_definition_start,
     $._nested_definition_end,
+    $._nested_use_start,
+    $._line_start,
+    $._binding_start,
+    $._variable_start,
+    $._parameter_start,
+    $._bound_start,
+    $._alias_start,
     $._recursive_start,
     $._pattern_start,
     $._pattern_item_start,
     $._equation_start,
     $._equation_item_start,
-    // Never sent: it tells the scanner that a name here is a variable of a pattern.
+    // Never sent. They tell the scanner what stands here: a pattern or a type, where a name
+    // is no use of a variable, the braces of a pattern, where a name before a `=` or a `:` is
+    // a label, and any of its brackets, whose lines are those of one pattern.
     $._in_pattern,
+    $._in_type,
+    $._in_record,
+    $._in_brackets,
     $._interface_variable_start,
     $._keyword_start,
     $._deprecated_start,
@@ -126,6 +188,8 @@ module.exports = grammar({
     $._decimal_exponent_mark,
     $._binary_exponent_mark,
     $.template_mark,
+    $._cases_mark,
+    $._leading_comma,
     $._code_point_start,
     $._line_content,
     $._block_content,
@@ -184,7 +248,7 @@ module.exports = grammar({
         seq(
           $._definition_start,
           field('name', $._definition_name),
-          repeat($._pattern_token),
+          repeat($._parameter_token),
           '=',
           repeat($._token),
           optional($.deprecation)
@@ -279,7 +343,43 @@ module.exports = grammar({
           alias($.identifier, $.keyword),
           repeat($._header_token)
         ),
-        seq($._item_start, choice('module', 'use', 'use!'), repeat($._header_token))
+        seq($._item_start, 'module', repeat($._header_token)),
+        seq($._item_start, $._use)
+      ),
+
+    // `use Str trim`, `use Data.List as L`.
+    _use: ($) =>
+      prec.right(
+        1,
+        seq(
+          choice('use', 'use!'),
+          optional(
+            seq(
+              alias($.type_identifier, $.module_name),
+              repeat(
+                seq(
+                  alias($._qualifier_dot, '.'),
+                  alias($.type_identifier, $.module_name)
+                )
+              )
+            )
+          ),
+          repeat(choice($._header_token, $._module_alias))
+        )
+      ),
+
+    _module_alias: ($) =>
+      prec.right(
+        1,
+        seq(
+          'as',
+          optional(
+            seq(
+              $._binding_start,
+              alias($.type_identifier, $.module_alias)
+            )
+          )
+        )
       ),
 
     expect: ($) => prec(1, seq($._item_start, 'expect', repeat($._token))),
@@ -335,6 +435,7 @@ module.exports = grammar({
         ';',
         $.nested_signature,
         $.nested_definition,
+        $.nested_use,
         seq($._equation_start, $._equation_head)
       ),
 
@@ -354,20 +455,26 @@ module.exports = grammar({
       seq(
         $._nested_definition_start,
         field('name', $._definition_name),
-        repeat($._pattern_token),
+        repeat($._parameter_token),
         '=',
         repeat($._token),
         $._nested_definition_end
       ),
+
+    // `use` in a local scope. It lasts like a nested signature, and ends like one.
+    nested_use: ($) =>
+      seq($._nested_use_start, $._use, $._nested_signature_end),
 
     _inner_token: ($) =>
       choice(
         $._keyword,
         $._pattern,
         $._contextual_keyword,
+        $._line_start,
         attachable(
           $,
           $._recursive_name,
+          seq($._bound_start, alias($._name, $.bound_variable)),
           alias($._name, $.identifier),
           $.qualified_name,
           seq($.field_access, optional($.effect_suffix)),
@@ -396,7 +503,7 @@ module.exports = grammar({
         'expect',
         'dbg',
         'crash!!',
-        $._quantifier,
+        $._quantified,
         $.cases
       ),
 
@@ -405,13 +512,14 @@ module.exports = grammar({
     // Left of the `=` of a definition, between the `\` and the `->` of a lambda, after
     // `is`, and at the start of a line that the scanner takes for a branch. A pattern lasts
     // as long as its tokens do, so it is a sequence without a node: what counts is that a
-    // name in it is a `pattern_variable`.
+    // name in it is a `pattern_variable`, or a `parameter` if the pattern is that of a
+    // function: a definition, a lambda, or an equation of a `\cases\`.
 
     _pattern: ($) =>
       prec.right(
         choice(
           seq('is', repeat($._pattern_token)),
-          seq('\\', repeat($._pattern_token)),
+          seq('\\', repeat($._parameter_token)),
           seq($._pattern_start, $._pattern_tokens)
         )
       ),
@@ -422,41 +530,94 @@ module.exports = grammar({
     // `x && y =`, in a `\cases\`.
     _equation_head: ($) =>
       seq(
-        repeat1($._pattern_token),
+        repeat1($._parameter_token),
         choice(
           $.operator,
           seq($._recursive_start, alias($.operator, $.recursive_name))
         ),
-        repeat1($._pattern_token),
+        repeat1($._parameter_token),
         '='
       ),
 
+    // `::` builds a list, so it takes one apart without brackets.
     _pattern_token: ($) =>
-      choice(
-        $._in_pattern,
-        alias($._name, $.pattern_variable),
-        $.wildcard,
-        alias($.type_identifier, $.constructor),
-        $.qualified_name,
-        $.typed_hole,
-        $.number,
-        $.character,
-        $.string,
-        'as',
-        alias($._parenthesized_pattern, $.parenthesized),
-        alias($._list_pattern, $.list),
-        alias($._record_pattern, $.record)
-      ),
+      choice($._line_start, $._pattern_part, alias('::', $.operator)),
 
-    _parenthesized_pattern: ($) => bracketed($, '(', ')', $._inner_pattern),
+    _new_variable: ($) =>
+      seq($._variable_start, alias($._name, $.pattern_variable)),
 
-    _list_pattern: ($) => bracketed($, '[', ']', $._inner_pattern),
+    _pattern_part: ($) =>
+      patternToken($, $._new_variable, {
+        group: $._parenthesized_pattern,
+        list: $._list_pattern,
+        record: $._record_pattern,
+      }),
+
+    _parenthesized_pattern: ($) =>
+      structure($, '(', ')', $._pattern_elements, $._pattern_line),
+
+    _list_pattern: ($) =>
+      structure($, '[', ']', $._pattern_elements, $._pattern_line),
 
     _record_pattern: ($) =>
-      bracketed($, '{', '}', choice($._inner_pattern, $.field)),
+      structure($, '{', '}', $._pattern_fields, $._pattern_fields_line),
 
-    _inner_pattern: ($) =>
-      choice($._pattern_token, $.operator, '=', '|', ',', ';', $.annotation),
+    _pattern_elements: ($) => repeat1($._inner_pattern),
+    _pattern_line: ($) => separated($, $._pattern_elements),
+
+    _pattern_fields: ($) => repeat1(choice($._inner_pattern, $.field, $._in_record)),
+    _pattern_fields_line: ($) => separated($, $._pattern_fields),
+
+    _inner_pattern: ($) => innerPattern($, $._pattern_part),
+
+    _parameter_token: ($) => choice($._line_start, $._parameter_part),
+
+    // The scanner is told of a name that was bound: that scope is over, as Lamb has no
+    // shadowing.
+    _new_parameter: ($) =>
+      seq(optional($._parameter_start), alias($._name, $.parameter)),
+
+    _parameter_part: ($) =>
+      patternToken($, $._new_parameter, {
+        group: $._parenthesized_parameter,
+        list: $._list_parameter,
+        record: $._record_parameter,
+      }),
+
+    _parenthesized_parameter: ($) =>
+      structure($, '(', ')', $._parameter_elements, $._parameter_line),
+
+    _list_parameter: ($) =>
+      structure($, '[', ']', $._parameter_elements, $._parameter_line),
+
+    _record_parameter: ($) =>
+      structure($, '{', '}', $._parameter_fields, $._parameter_fields_line),
+
+    _parameter_elements: ($) => repeat1($._inner_parameter),
+    _parameter_line: ($) => separated($, $._parameter_elements),
+
+    _parameter_fields: ($) => repeat1(choice($._inner_parameter, $.field, $._in_record)),
+    _parameter_fields_line: ($) => separated($, $._parameter_fields),
+
+    _inner_parameter: ($) => innerPattern($, $._parameter_part),
+
+    // `as whole`. The name is a `bound_variable` here and wherever it is used.
+    _as_name: ($) =>
+      prec.right(
+        seq(
+          'as',
+          optional(seq($._binding_start, alias($._name, $.bound_variable)))
+        )
+      ),
+
+    // `∀ x y.` in a law: the names are bound like that of an `as`.
+    _quantified: ($) =>
+      prec.right(
+        seq(
+          $._quantifier,
+          repeat(seq($._binding_start, alias($._name, $.bound_variable)))
+        )
+      ),
 
     // One keyword with two spellings.
     _quantifier: ($) => choice('forall', '∀'),
@@ -475,11 +636,17 @@ module.exports = grammar({
         )
       ),
 
-    cases: ($) => /\\cases\\?/,
+    // The scanner tells it from a lambda whose parameter would be `cases`.
+    cases: ($) =>
+      seq(
+        alias($._cases_mark, '\\'),
+        token.immediate('cases'),
+        optional(token.immediate('\\'))
+      ),
 
     qualified_name: ($) =>
       seq(
-        field('qualifier', alias($.type_identifier, $.type)),
+        qualifier($, $.type),
         alias($._qualifier_dot, '.'),
         choice(
           alias($._name, $.identifier),
@@ -490,18 +657,19 @@ module.exports = grammar({
       ),
 
     parenthesized: ($) =>
-      bracketed($, '(', ')', choice($._inner_token, ',', ';', $.annotation)),
+      structure($, '(', ')', $._elements, $._elements_line),
 
     list: ($) =>
-      bracketed($, '[', ']', choice($._inner_token, ',', ';', $.annotation)),
+      structure($, '[', ']', $._elements, $._elements_line),
 
     record: ($) =>
-      bracketed(
-        $,
-        '{',
-        '}',
-        choice($._inner_token, ',', ';', $.annotation, $.field)
-      ),
+      structure($, '{', '}', $._fields, $._fields_line),
+
+    _elements: ($) => repeat1(choice($._inner_token, ',', ';', $.annotation)),
+    _elements_line: ($) => separated($, $._elements),
+
+    _fields: ($) => repeat1(choice($._inner_token, ',', ';', $.annotation, $.field)),
+    _fields_line: ($) => separated($, $._fields),
 
     field: ($) =>
       prec(
@@ -526,6 +694,8 @@ module.exports = grammar({
 
     _other_type_token: ($) =>
       choice(
+        $._in_type,
+        $._line_start,
         alias($.identifier, $.type_variable),
         $._interface_variable,
         $.wildcard,
@@ -549,7 +719,12 @@ module.exports = grammar({
         alias('->', $.operator),
         token.immediate(prec(1, '{')),
         optional($._effect),
-        repeat(seq(',', optional($._effect))),
+        repeat(
+          seq(
+            choice(',', alias($._leading_comma, $.separator)),
+            optional($._effect)
+          )
+        ),
         end($, '}')
       ),
 
@@ -596,7 +771,7 @@ module.exports = grammar({
 
     _qualified_argument: ($) =>
       seq(
-        field('qualifier', alias($.type_identifier, $.effect_argument)),
+        qualifier($, $.effect_argument),
         alias($._qualifier_dot, '.'),
         choice(
           alias($.type_identifier, $.effect_argument),
@@ -606,7 +781,10 @@ module.exports = grammar({
       ),
 
     _parenthesized_argument: ($) =>
-      bracketed($, '(', ')', choice($._argument_token, '|', ',')),
+      structure($, '(', ')', $._argument_elements, $._argument_line),
+
+    _argument_elements: ($) => repeat1(choice($._argument_token, '|', ',')),
+    _argument_line: ($) => separated($, $._argument_elements),
 
     _row_argument: ($) =>
       seq(
@@ -630,12 +808,10 @@ module.exports = grammar({
       ),
 
     _record_argument: ($) =>
-      bracketed(
-        $,
-        '{',
-        '}',
-        choice($._argument_token, '|', ',', $.field_type)
-      ),
+      structure($, '{', '}', $._argument_fields, $._argument_fields_line),
+
+    _argument_fields: ($) => repeat1(choice($._argument_token, '|', ',', $.field_type)),
+    _argument_fields_line: ($) => separated($, $._argument_fields),
 
     _effect_name: ($) =>
       choice(
@@ -645,29 +821,38 @@ module.exports = grammar({
 
     _qualified_effect: ($) =>
       seq(
-        field('qualifier', alias($.type_identifier, $.type)),
+        qualifier($, $.type),
         alias($._qualifier_dot, '.'),
         $._effect_name
       ),
 
-    // `| (Eq a, Len a)`, after a type.
-    _constraints: ($) => prec.right(seq('|', optional($.interface_list))),
+    // `| ( Eq a, Ord a )`, whose brackets belong to the `|`.
+    _constraints: ($) =>
+      prec.right(
+        seq('|', optional($.constraint_list))
+      ),
 
-    // `derive (Eq, Ord)`.
-    _type_keyword: ($) =>
-      prec.right(seq($._contextual_keyword, optional($.interface_list))),
-
-    // Each element opens with the name of an interface.
-    interface_list: ($) =>
+    constraint_list: ($) =>
       prec(
         1,
         seq(
           '(',
-          optional($._interface_element),
-          repeat(seq(',', optional($._interface_element))),
+          optional($._interfaces),
+          repeat(separated($, $._interfaces)),
           end($, ')')
         )
       ),
+
+    // `derive ( Eq, Ord )`.
+    _type_keyword: ($) =>
+      prec.right(seq($._contextual_keyword, optional($.interface_list))),
+
+    interface_list: ($) =>
+      prec(1, structure($, '(', ')', $._interfaces, $._interfaces_line)),
+
+    // Each element opens with the name of an interface.
+    _interfaces: ($) => repeat1(choice($._interface_element, ',')),
+    _interfaces_line: ($) => separated($, $._interfaces),
 
     _interface_element: ($) =>
       prec.right(
@@ -687,7 +872,7 @@ module.exports = grammar({
 
     qualified_type: ($) =>
       seq(
-        field('qualifier', alias($.type_identifier, $.type)),
+        qualifier($, $.type),
         alias($._qualifier_dot, '.'),
         choice(alias($.type_identifier, $.type), $.qualified_type, $.row_type)
       ),
@@ -697,7 +882,10 @@ module.exports = grammar({
       seq(choice('**.', '*.'), alias($.type_identifier, $.constructor)),
 
     parenthesized_type: ($) =>
-      bracketed($, '(', ')', choice($._type_token, '|', ',')),
+      structure($, '(', ')', $._type_elements, $._type_line),
+
+    _type_elements: ($) => repeat1(choice($._type_token, '|', ',')),
+    _type_line: ($) => separated($, $._type_elements),
 
     // `[ A Int | B ]`, `[ ..a | ..b ]`: a row of tags.
     // The `|` has a name because an anchor of a query passes over a token without one: `[`
@@ -724,7 +912,10 @@ module.exports = grammar({
     _row_tag: ($) => prec(1, alias($.type_identifier, $.constructor)),
 
     record_type: ($) =>
-      bracketed($, '{', '}', choice($._type_token, '|', ',', $.field_type)),
+      structure($, '{', '}', $._type_fields, $._type_fields_line),
+
+    _type_fields: ($) => repeat1(choice($._type_token, '|', ',', $.field_type)),
+    _type_fields_line: ($) => separated($, $._type_fields),
 
     field_type: ($) =>
       prec(1, seq(field('name', alias($._name, $.field_name)), ':')),
@@ -746,9 +937,15 @@ module.exports = grammar({
         alias($.header_group, $.parenthesized)
       ),
 
-    header_list: ($) => bracketed($, '[', ']', $._header_token),
-    header_record: ($) => bracketed($, '{', '}', $._header_token),
-    header_group: ($) => bracketed($, '(', ')', $._header_token),
+    header_list: ($) =>
+      structure($, '[', ']', $._header_elements, $._header_line),
+    header_record: ($) =>
+      structure($, '{', '}', $._header_elements, $._header_line),
+    header_group: ($) =>
+      structure($, '(', ')', $._header_elements, $._header_line),
+
+    _header_elements: ($) => repeat1($._header_token),
+    _header_line: ($) => separated($, $._header_elements),
 
     // --- Strings -----------------------------------------------------------------
 

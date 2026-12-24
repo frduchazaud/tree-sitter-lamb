@@ -12,14 +12,14 @@ f x =
   (value_declaration
     (definition
       (definition_name)
-      (pattern_variable)
+      (parameter)
       (identifier)
       (constructor)
       (pattern_variable)
-      (pattern_variable)
+      (bound_variable)
       (operator)
-      (identifier)
-      (identifier)
+      (bound_variable)
+      (bound_variable)
       (string
         (string_content)))))
 
@@ -38,7 +38,7 @@ law "l" ∀ x. x ==> x
   (value_declaration
     (definition
       (definition_name)
-      (pattern_variable)
+      (parameter)
       (keyword)
       (recursive_name)
       (identifier)
@@ -50,11 +50,11 @@ law "l" ∀ x. x ==> x
     (keyword)
     (string
       (string_content))
-    (identifier)
+    (bound_variable)
     (operator)
-    (identifier)
+    (bound_variable)
     (operator)
-    (identifier)))
+    (bound_variable)))
 
 ==================
 Contextual words are names elsewhere
@@ -69,9 +69,9 @@ law = 1
   (value_declaration
     (definition
       (definition_name)
-      (pattern_variable)
-      (pattern_variable)
-      (pattern_variable)
+      (parameter)
+      (parameter)
+      (parameter)
       (identifier)
       (identifier)
       (identifier)

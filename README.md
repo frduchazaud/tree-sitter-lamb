@@ -30,11 +30,19 @@ Expressions are not modelled: they are a flat sequence of tokens, because their 
 still moves. So there is no `when` or `if` node, and a type is told from a tag by its
 place, not by its declaration.
 
-Patterns are the exception: a name that a pattern binds is a `pattern_variable`, in the
-parameters of a definition or of a lambda, after `is`, at the start of a branch, in an
-equation and in `(a, b) = pair`. Its uses are ordinary names. In `->{Console, Exn Str}` the
-name of each effect is an `effect_name`, and the other types are `effect_argument` and
-`effect_variable` at any depth.
+Patterns are the exception. A name that a pattern binds is a `pattern_variable` after `is`,
+at the start of a branch and in `(a, b) = pair`, and a `bound_variable` where it is used, up
+to the end of its scope. So is a name that `as` binds, or the `∀` of a law, from the start,
+and the `L` of `use List as L` is a `module_alias`. The scanner follows them by indentation,
+and brackets end no scope. In the head of a definition, of a lambda or of an equation a new name is a
+`parameter`, and its uses are ordinary names.
+
+In `->{Console, Exn Str}` the name of each effect is an `effect_name`, and the other types
+are `effect_argument` and `effect_variable` at any depth.
+
+A list, a record or a tuple whose `,` open the lines, as the formatter writes them, holds a
+`first_line` and then one `next_line` for each `,`, which is a `separator`. So a query can
+pair a bracket with the next `,`. Anywhere else a `,` has no node.
 
 `src/scanner.c` reads ahead on the line for what a context-free rule cannot see:
 where items start, which names are defined, which type variables come from the head of
@@ -42,7 +50,8 @@ the interface (`interface_variable`), comments, which nest, string contents, and
 that are keywords in one position only (`law`, `derive`, `deprecated`, `app`, `platform`,
 `phantom`, `handle … with`). It reads the next lines too where a pattern stands alone on its
 own: it opens a branch if they are patterns up to a `->` or to a deeper line that starts with
-`|`, a guard.
+`|`, a guard. And it reads them where a pattern, or the head of a definition, leaves a bracket
+open at the end of its line.
 
 `src/doc_comment.h` reads the Markdown of doc comments. Its nodes say how a text looks
 (`doc_title`, `doc_strong`, `doc_mark`, `list_marker`, `link_text`), not how it is built.

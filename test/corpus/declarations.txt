@@ -22,7 +22,7 @@ mul x = x
     (doc_comment)
     (definition
       (definition_name)
-      (pattern_variable)
+      (parameter)
       (nested_definition
         (definition_name)
         (identifier))
@@ -33,7 +33,7 @@ mul x = x
       (type))
     (definition
       (definition_name)
-      (pattern_variable)
+      (parameter)
       (identifier))))
 
 ==================
@@ -63,9 +63,9 @@ infixr 5 && "and"
     (definition
       (definition_name)
       (cases)
-      (pattern_variable)
+      (parameter)
       (recursive_name)
-      (pattern_variable)
+      (parameter)
       (identifier)))
   (value_declaration
     (signature
@@ -114,7 +114,7 @@ f : List a ->
       (type)
       (type)
       (type_variable)
-      (interface_list
+      (constraint_list
         (interface_name)
         (type_variable)))))
 
@@ -219,13 +219,13 @@ old : Int -> Int
         (string
           (string_content))
         (keyword)
-        (identifier)
+        (bound_variable)
         (operator)
         (identifier)
-        (identifier)
+        (bound_variable)
         (operator)
         (identifier)
-        (identifier)))))
+        (bound_variable)))))
 
 ==================
 Rows and phantom members
@@ -321,7 +321,7 @@ after = 1
   (interface_declaration
     (interface_name)
     (interface_variable)
-    (interface_list
+    (constraint_list
       (interface_name)
       (interface_variable))
     (nested_signature
@@ -334,21 +334,21 @@ after = 1
       (interface_variable))
     (nested_definition
       (definition_name)
-      (pattern_variable)
+      (parameter)
       (identifier)
       (operator)
       (identifier))
     (keyword)
     (string
       (string_content))
-    (identifier)
+    (bound_variable)
     (operator)
-    (identifier)
+    (bound_variable)
     (operator)
     (identifier)
     (operator)
     (constructor)
-    (identifier))
+    (bound_variable))
   (value_declaration
     (definition
       (definition_name)
@@ -377,8 +377,8 @@ instance Functor (Res err) =
         (type_variable)))
     (nested_definition
       (definition_name)
-      (pattern_variable)
-      (pattern_variable)
+      (parameter)
+      (parameter)
       (identifier))))
 
 ==================
@@ -419,8 +419,87 @@ use Str len
       (operator)
       (identifier)))
   (header
-    (type)
+    (module_name)
     (identifier)))
+
+==================
+The three forms of use
+==================
+
+use List as L
+use Data.List as DL
+use Data.Dict insert
+use Vec
+    head
+    tail
+
+---
+
+(source_file
+  (header
+    (module_name)
+    (module_alias))
+  (header
+    (module_name)
+    (module_name)
+    (module_alias))
+  (header
+    (module_name)
+    (module_name)
+    (identifier))
+  (header
+    (module_name)
+    (identifier)
+    (identifier)))
+
+==================
+A use in a local scope ends with its lines
+==================
+
+f xs =
+    use! Vec head
+    use Dict as D
+    n : Int
+    n = head xs
+    when xs is
+        [] -> 0
+        _ ->
+            use Set as S
+            S.size xs
+
+---
+
+(source_file
+  (value_declaration
+    (definition
+      (definition_name)
+      (parameter)
+      (nested_use
+        (module_name)
+        (identifier))
+      (nested_use
+        (module_name)
+        (module_alias))
+      (nested_signature
+        (definition_name)
+        (type))
+      (nested_definition
+        (definition_name)
+        (identifier)
+        (identifier))
+      (identifier)
+      (list)
+      (operator)
+      (number)
+      (wildcard)
+      (operator)
+      (nested_use
+        (module_name)
+        (module_alias))
+      (qualified_name
+        (module_alias)
+        (identifier))
+      (identifier))))
 
 ==================
 The operator of an equation and a recursive call
@@ -438,9 +517,9 @@ other = len
     (definition
       (definition_name)
       (cases)
-      (pattern_variable)
+      (parameter)
       (recursive_name)
-      (pattern_variable)
+      (parameter)
       (constructor)
       (identifier)
       (parenthesized
@@ -450,7 +529,7 @@ other = len
   (value_declaration
     (definition
       (definition_name)
-      (pattern_variable)
+      (parameter)
       (number)
       (operator)
       (recursive_name)
@@ -488,7 +567,7 @@ f x =
   (value_declaration
     (definition
       (definition_name)
-      (pattern_variable)
+      (parameter)
       (nested_signature
         (definition_name)
         (type)
@@ -496,7 +575,7 @@ f x =
         (type))
       (nested_definition
         (definition_name)
-        (pattern_variable)
+        (parameter)
         (recursive_name)
         (parenthesized
           (identifier)
@@ -530,7 +609,7 @@ area = \cases\
         (definition_name)
         (parenthesized
           (constructor)
-          (pattern_variable))
+          (parameter))
         (recursive_name)
         (identifier))
       (nested_definition
@@ -538,7 +617,7 @@ area = \cases\
         (parenthesized
           (constructor)
           (record
-            (pattern_variable)))
+            (parameter)))
         (identifier)))))
 
 ==================
@@ -554,7 +633,7 @@ f x = x
   (value_declaration
     (definition
       (definition_name)
-      (pattern_variable)
+      (parameter)
       (identifier)
       (deprecation
         (keyword)
@@ -580,7 +659,7 @@ interface R a | (S a, T a)
   (interface_declaration
     (interface_name)
     (interface_variable)
-    (interface_list
+    (constraint_list
       (interface_name)
       (interface_variable))
     (nested_signature
@@ -602,12 +681,12 @@ interface R a | (S a, T a)
     (keyword)
     (string
       (string_content))
-    (identifier)
-    (identifier)
+    (bound_variable)
+    (bound_variable)
     (operator)
     (identifier)
-    (identifier)
-    (identifier)
+    (bound_variable)
+    (bound_variable)
     (operator)
     (parenthesized
       (identifier)
@@ -622,7 +701,7 @@ interface R a | (S a, T a)
   (interface_declaration
     (interface_name)
     (interface_variable)
-    (interface_list
+    (constraint_list
       (interface_name)
       (interface_variable)
       (interface_name)
@@ -661,7 +740,7 @@ type T = A (Int, Str) | B
       (parenthesized_type
         (type)
         (type_variable))
-      (interface_list
+      (constraint_list
         (interface_name)
         (parenthesized_type
           (type)
@@ -725,10 +804,75 @@ f : a
       (deprecation
         (keyword)
         (keyword)
-        (identifier)
+        (bound_variable)
         (operator)
         (identifier)
-        (identifier)
+        (bound_variable)
         (operator)
         (list
           (constructor))))))
+
+==================
+Interfaces and imports with one name on each line
+==================
+
+use List
+    ( head
+    , tail
+    )
+
+app
+    [ main!
+    ]
+    { pf : "a"
+    , json : "b"
+    }
+
+type A
+    = B
+    derive
+        ( Eq
+        , Ord
+        )
+
+---
+
+(source_file
+  (header
+    (module_name)
+    (parenthesized
+      (first_line
+        (identifier))
+      (next_line
+        (separator)
+        (identifier))))
+  (other_item
+    (identifier)
+    (list
+      (identifier
+        (effect_suffix)))
+    (record
+      (first_line
+        (field
+          (field_name)
+          (annotation))
+        (string
+          (string_content)))
+      (next_line
+        (separator)
+        (field
+          (field_name)
+          (annotation))
+        (string
+          (string_content)))))
+  (type_declaration
+    (type)
+    (variant
+      (constructor)
+      (keyword)
+      (interface_list
+        (first_line
+          (interface_name))
+        (next_line
+          (separator)
+          (interface_name))))))

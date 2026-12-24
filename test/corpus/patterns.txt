@@ -1,5 +1,5 @@
 ==================
-Parameters are variables of a pattern
+Parameters are not the variables of a pattern
 ==================
 
 stop! n level! { name, age = years } (a, _) = n + a
@@ -13,16 +13,16 @@ pick (x : Int, Color.Red) [ y, ..more ] 0x1F = ?hole
     (definition
       (definition_name
         (effect_suffix))
-      (pattern_variable)
-      (pattern_variable
+      (parameter)
+      (parameter
         (effect_suffix))
       (record
-        (pattern_variable)
+        (parameter)
         (field
           (field_name))
-        (pattern_variable))
+        (parameter))
       (parenthesized
-        (pattern_variable)
+        (parameter)
         (wildcard))
       (identifier)
       (operator)
@@ -31,16 +31,16 @@ pick (x : Int, Color.Red) [ y, ..more ] 0x1F = ?hole
     (definition
       (definition_name)
       (parenthesized
-        (pattern_variable)
+        (parameter)
         (annotation
           (type))
         (qualified_name
           (type)
           (constructor)))
       (list
-        (pattern_variable)
+        (parameter)
         (operator)
-        (pattern_variable))
+        (parameter))
       (number
         (number_prefix))
       (typed_hole))))
@@ -67,7 +67,7 @@ f x =
   (value_declaration
     (definition
       (definition_name)
-      (pattern_variable)
+      (parameter)
       (identifier)
       (constructor)
       (identifier)
@@ -83,7 +83,7 @@ f x =
       (comment)
       (constructor)
       (pattern_variable)
-      (identifier)
+      (bound_variable)
       (operator)
       (number)
       (operator)
@@ -92,9 +92,9 @@ f x =
         (type)
         (constructor))
       (pattern_variable)
-      (pattern_variable)
+      (bound_variable)
       (operator)
-      (identifier))))
+      (bound_variable))))
 
 ==================
 A line that only looks like a pattern
@@ -114,14 +114,14 @@ h y =
   (value_declaration
     (definition
       (definition_name)
-      (pattern_variable)
+      (parameter)
       (identifier)
       (identifier)
       (identifier)))
   (value_declaration
     (definition
       (definition_name)
-      (pattern_variable)
+      (parameter)
       (identifier)
       (identifier))))
 
@@ -145,9 +145,9 @@ Equations of an operator
       (cases)
       (constructor)
       (recursive_name)
-      (pattern_variable)
+      (parameter)
       (identifier)
-      (pattern_variable)
+      (parameter)
       (recursive_name)
       (wildcard)
       (nested_definition
@@ -173,20 +173,20 @@ f = \x (Just y) -> if g x is Ok w && w > 2 then w else y
   (value_declaration
     (definition
       (definition_name)
-      (pattern_variable)
+      (parameter)
       (parenthesized
         (constructor)
-        (pattern_variable))
+        (parameter))
       (operator)
       (identifier)
       (identifier)
       (constructor)
       (pattern_variable)
       (operator)
-      (identifier)
+      (bound_variable)
       (operator)
       (number)
-      (identifier)
+      (bound_variable)
       (identifier)))
   (other_item
     (parenthesized
@@ -265,3 +265,375 @@ f! : List a ->{Exn (List [ A Int | B ], Net.Conn), State { n : Int }, ..e} Str
         (operator)
         (effect_variable))
       (type))))
+
+==================
+A name that `as` binds is known up to the end of its scope
+==================
+
+f xs ((x, _) as point) =
+    (a, b) as pair = g x
+    when xs is
+        Ok n as all | n > 0 -> all n pair
+        _ -> h (\(y as z) -> z) z all point
+
+g = point
+
+---
+
+(source_file
+  (value_declaration
+    (definition
+      (definition_name)
+      (parameter)
+      (parenthesized
+        (parenthesized
+          (parameter)
+          (wildcard))
+        (bound_variable))
+      (parenthesized
+        (pattern_variable)
+        (pattern_variable))
+      (bound_variable)
+      (identifier)
+      (identifier)
+      (identifier)
+      (constructor)
+      (pattern_variable)
+      (bound_variable)
+      (bound_variable)
+      (operator)
+      (number)
+      (operator)
+      (bound_variable)
+      (bound_variable)
+      (bound_variable)
+      (wildcard)
+      (operator)
+      (identifier)
+      (parenthesized
+        (parenthesized
+          (parameter)
+          (bound_variable))
+        (operator)
+        (bound_variable))
+      (bound_variable)
+      (identifier)
+      (bound_variable)))
+  (value_declaration
+    (definition
+      (definition_name)
+      (identifier))))
+
+==================
+The names of a quantifier are known in its law
+==================
+
+law "Name"
+    ∀ x y. f x
+        ==> y
+    { x = y }
+
+g = x
+
+---
+
+(source_file
+  (other_item
+    (keyword)
+    (string
+      (string_content))
+    (bound_variable)
+    (bound_variable)
+    (operator)
+    (identifier)
+    (bound_variable)
+    (operator)
+    (bound_variable)
+    (record
+      (field
+        (field_name))
+      (bound_variable)))
+  (value_declaration
+    (definition
+      (definition_name)
+      (identifier))))
+
+==================
+The alias of a module is known where it qualifies a name
+==================
+
+use Data.List as L
+
+f : L.List a
+f xs =
+    use Dict as D
+    D.get L.Tag (L.head xs)
+
+g = D.get L
+
+---
+
+(source_file
+  (header
+    (module_name)
+    (module_name)
+    (module_alias))
+  (value_declaration
+    (signature
+      (definition_name)
+      (qualified_type
+        (module_alias)
+        (type))
+      (type_variable))
+    (definition
+      (definition_name)
+      (parameter)
+      (nested_use
+        (module_name)
+        (module_alias))
+      (qualified_name
+        (module_alias)
+        (identifier))
+      (qualified_name
+        (module_alias)
+        (constructor))
+      (parenthesized
+        (qualified_name
+          (module_alias)
+          (identifier))
+        (identifier))))
+  (value_declaration
+    (definition
+      (definition_name)
+      (qualified_name
+        (type)
+        (identifier))
+      (constructor))))
+
+==================
+The variables of a pattern are known up to the end of its scope
+==================
+
+f x =
+    when x is
+        a :: b :: _ as c | a -> b c
+        Low e
+        High e
+            | e -> a
+        { n = d, u } -> { n = d, u }
+    if r is Ok n && n > 0 then n
+    else n
+    n
+
+---
+
+(source_file
+  (value_declaration
+    (definition
+      (definition_name)
+      (parameter)
+      (identifier)
+      (pattern_variable)
+      (operator)
+      (pattern_variable)
+      (operator)
+      (wildcard)
+      (bound_variable)
+      (bound_variable)
+      (operator)
+      (bound_variable)
+      (bound_variable)
+      (constructor)
+      (pattern_variable)
+      (constructor)
+      (pattern_variable)
+      (bound_variable)
+      (operator)
+      (identifier)
+      (record
+        (field
+          (field_name))
+        (pattern_variable)
+        (pattern_variable))
+      (operator)
+      (record
+        (field
+          (field_name))
+        (bound_variable)
+        (bound_variable))
+      (identifier)
+      (constructor)
+      (pattern_variable)
+      (operator)
+      (bound_variable)
+      (operator)
+      (number)
+      (bound_variable)
+      (bound_variable)
+      (identifier))))
+
+==================
+Lines end the scope of a variable, and brackets do not
+==================
+
+f r =
+    if
+        (r is Ok n)
+            && n is Just m
+    then
+        n m
+
+    else
+        n m
+    n
+
+g r = (if r is Ok n then n else 0) + h (\n -> n)
+
+---
+
+(source_file
+  (value_declaration
+    (definition
+      (definition_name)
+      (parameter)
+      (parenthesized
+        (identifier)
+        (constructor)
+        (pattern_variable))
+      (operator)
+      (bound_variable)
+      (constructor)
+      (pattern_variable)
+      (bound_variable)
+      (bound_variable)
+      (bound_variable)
+      (bound_variable)
+      (identifier)))
+  (value_declaration
+    (definition
+      (definition_name)
+      (parameter)
+      (parenthesized
+        (identifier)
+        (constructor)
+        (pattern_variable)
+        (bound_variable)
+        (number))
+      (operator)
+      (identifier)
+      (parenthesized
+        (parameter)
+        (operator)
+        (identifier)))))
+
+==================
+Patterns with one element on each line
+==================
+
+( a
+, { b
+  , c = d
+  }
+) = e
+
+locate { name
+       , address
+       } =
+    name
+
+f r =
+    when r is
+        ( Just
+            { a
+            , b
+            }
+        , c
+        ) as k ->
+            a b c k
+
+        [ a
+        , ..b
+        ]
+        [ a, b ] ->
+            a b
+
+g r =
+    h ( a
+      , b
+      )
+
+---
+
+(source_file
+  (other_item
+    (parenthesized
+      (first_line
+        (pattern_variable))
+      (next_line
+        (separator)
+        (record
+          (first_line
+            (pattern_variable))
+          (next_line
+            (separator)
+            (field
+              (field_name))
+            (pattern_variable)))))
+    (identifier))
+  (value_declaration
+    (definition
+      (definition_name)
+      (record
+        (first_line
+          (parameter))
+        (next_line
+          (separator)
+          (parameter)))
+      (identifier)))
+  (value_declaration
+    (definition
+      (definition_name)
+      (parameter)
+      (identifier)
+      (parenthesized
+        (first_line
+          (constructor)
+          (record
+            (first_line
+              (pattern_variable))
+            (next_line
+              (separator)
+              (pattern_variable))))
+        (next_line
+          (separator)
+          (pattern_variable)))
+      (bound_variable)
+      (operator)
+      (bound_variable)
+      (bound_variable)
+      (bound_variable)
+      (bound_variable)
+      (list
+        (first_line
+          (pattern_variable))
+        (next_line
+          (separator)
+          (operator)
+          (pattern_variable)))
+      (list
+        (pattern_variable)
+        (pattern_variable))
+      (operator)
+      (bound_variable)
+      (bound_variable)))
+  (value_declaration
+    (definition
+      (definition_name)
+      (parameter)
+      (identifier)
+      (parenthesized
+        (first_line
+          (identifier))
+        (next_line
+          (separator)
+          (identifier))))))

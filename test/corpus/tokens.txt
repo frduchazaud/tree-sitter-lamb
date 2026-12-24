@@ -348,18 +348,18 @@ law forall x. x ==> x
 (source_file
   (other_item
     (keyword)
-    (identifier)
+    (bound_variable)
     (operator)
-    (identifier)
+    (bound_variable)
     (operator)
-    (identifier))
+    (bound_variable))
   (other_item
     (keyword)
-    (identifier)
+    (bound_variable)
     (operator)
-    (identifier)
+    (bound_variable)
     (operator)
-    (identifier)))
+    (bound_variable)))
 
 ==================
 Rows of effects
@@ -594,7 +594,7 @@ y = 2
   (value_declaration
     (definition
       (definition_name)
-      (pattern_variable)
+      (parameter)
       (identifier)))
   (block_doc_comment
     (code_block
@@ -681,3 +681,98 @@ x = 1
     (definition
       (definition_name)
       (number))))
+
+==================
+Structures with one element on each line
+==================
+
+table =
+    [ ( 1, "a" )
+    , -- none
+      { id = 2
+      , tags = []
+      }
+    ,
+    ]
+
+f : ( Int
+    , { x : Int
+      , y : Str
+      }
+    )
+  ->{ IO
+    , Exn Str
+    } {}
+  | ( Eq a
+    , Ord a
+    )
+f = [ 1, 2
+    , 3 ]
+
+---
+
+(source_file
+  (value_declaration
+    (definition
+      (definition_name)
+      (list
+        (first_line
+          (parenthesized
+            (number)
+            (string
+              (string_content))))
+        (next_line
+          (separator)
+          (comment)
+          (record
+            (first_line
+              (field
+                (field_name))
+              (number))
+            (next_line
+              (separator)
+              (field
+                (field_name))
+              (list))))
+        (next_line
+          (separator)))))
+  (value_declaration
+    (signature
+      (definition_name)
+      (parenthesized_type
+        (first_line
+          (type))
+        (next_line
+          (separator)
+          (record_type
+            (first_line
+              (field_type
+                (field_name))
+              (type))
+            (next_line
+              (separator)
+              (field_type
+                (field_name))
+              (type)))))
+      (effect_arrow
+        (operator)
+        (effect_name)
+        (separator)
+        (effect_name)
+        (effect_argument))
+      (record_type)
+      (constraint_list
+        (interface_name)
+        (type_variable)
+        (separator)
+        (interface_name)
+        (type_variable)))
+    (definition
+      (definition_name)
+      (list
+        (first_line
+          (number)
+          (number))
+        (next_line
+          (separator)
+          (number))))))
